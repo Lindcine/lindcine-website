@@ -6,7 +6,7 @@ const REEL_RATIO = 2.35;
 const projects = [
   {id:"doc",title:"The Beauty Of Gold",ratio:"2-35",platform:"vimeo",videoId:"746774915",video:"https://vimeo.com/746774915",image:"https://vumbnail.com/746774915.jpg",note:"Gold, light and the details between.",noteType:"A STUDY IN LIGHT"},
   {id:"commercial",title:"Lukas Graham",ratio:"16-9",platform:"youtube",videoId:"sKuBbALwygs",video:"https://www.youtube.com/watch?v=sKuBbALwygs",image:"https://img.youtube.com/vi/sKuBbALwygs/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/sKuBbALwygs/hqdefault.jpg",note:"A beat, a face, a moment that stays.",noteType:"MUSIC & MOVEMENT"},
-  {id:"light",title:"KTH, Oscar",ratio:"4-3",platform:"youtube",videoId:"XnGmN8iuQmk",video:"https://www.youtube.com/watch?v=XnGmN8iuQmk",image:"https://img.youtube.com/vi/XnGmN8iuQmk/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/XnGmN8iuQmk/hqdefault.jpg",note:"An idea begins with a conversation.",noteType:"A PORTRAIT"},
+  {id:"light",title:"KTH, Oscar",ratio:"16-9",platform:"youtube",videoId:"XnGmN8iuQmk",video:"https://www.youtube.com/watch?v=XnGmN8iuQmk",image:"https://img.youtube.com/vi/XnGmN8iuQmk/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/XnGmN8iuQmk/hqdefault.jpg",note:"An idea begins with a conversation.",noteType:"A PORTRAIT"},
   {id:"people",title:"Lärargalan 2023",ratio:"16-9",platform:"youtube",videoId:"f3GqDRXFZ_Y",video:"https://www.youtube.com/watch?v=f3GqDRXFZ_Y",image:"https://img.youtube.com/vi/f3GqDRXFZ_Y/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/f3GqDRXFZ_Y/hqdefault.jpg",note:"A room full of people making a difference.",noteType:"A NIGHT TO REMEMBER"},
   {id:"wedding",title:"Spritfabriken",ratio:"16-9",platform:"youtube",videoId:"q4J1hM7gOYU",video:"https://www.youtube.com/watch?v=q4J1hM7gOYU",image:"https://img.youtube.com/vi/q4J1hM7gOYU/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/q4J1hM7gOYU/hqdefault.jpg",note:"Character lives in the details.",noteType:"A SENSE OF PLACE"},
   {id:"narrative",title:"Vattenfall, Fjärrvärme",ratio:"16-9",platform:"vimeo",videoId:"772037309",video:"https://vimeo.com/772037309",image:"https://vumbnail.com/772037309.jpg",note:"Energy, just beneath the surface.",noteType:"A DIFFERENT CURRENT"},
@@ -28,7 +28,12 @@ const projects = [
   {id:"new08",title:"Project 08",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"https://img.youtube.com/vi/j-7in2cY4rA/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/j-7in2cY4rA/hqdefault.jpg"},
   {id:"new09",title:"Project 09",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"https://img.youtube.com/vi/acMafsKQiK8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/acMafsKQiK8/hqdefault.jpg"},
   {id:"new10",title:"Project 10",ratio:"16-9",platform:"youtube",videoId:"lcQXgpyjHrw",video:"https://www.youtube.com/watch?v=lcQXgpyjHrw",image:"https://img.youtube.com/vi/lcQXgpyjHrw/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/lcQXgpyjHrw/hqdefault.jpg"},
-  {id:"new11",title:"Project 11",ratio:"2-35",platform:"youtube",videoId:"hHhT0DtJwB4",video:"https://www.youtube.com/watch?v=hHhT0DtJwB4",image:"https://img.youtube.com/vi/hHhT0DtJwB4/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/hHhT0DtJwB4/hqdefault.jpg"}
+  {id:"new11",title:"Project 11",ratio:"2-35",platform:"youtube",videoId:"hHhT0DtJwB4",video:"https://www.youtube.com/watch?v=hHhT0DtJwB4",image:"https://img.youtube.com/vi/hHhT0DtJwB4/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/hHhT0DtJwB4/hqdefault.jpg"},
+  {id:"ll-fest",title:"LL Fest",ratio:"16-9",platform:"local",video:"LL_Fest.mov",image:"LL_Fest-poster.jpg",preview:"LL_Fest.mov",previewPoster:"LL_Fest-poster.jpg"},
+  {id:"salen-insta",title:"Sälen",ratio:"1",platform:"local",video:"Sälen_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.jpg",preview:"Sälen_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.jpg"},
+  {id:"visby",title:"Visby",ratio:"1",platform:"local",video:"VISBY_1.mp4",image:"VISBY_1-poster.jpg",preview:"VISBY_1.mp4",previewPoster:"VISBY_1-poster.jpg"},
+  {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"local",video:"YourMindFestival_2026.mp4",image:"YourMindFestival_2026-poster.jpg",preview:"YourMindFestival_2026.mp4",previewPoster:"YourMindFestival_2026-poster.jpg"},
+  {id:"kolmarden",title:"Kolmården",ratio:"1",platform:"local",video:"Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg",vimeoUrl:"https://vimeo.com/894024734"}
 ];
 
 const track = document.querySelector("#worldTrack");
@@ -120,7 +125,7 @@ function reelTile() {
    through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const WEIGHTS = [["16-9",.69],["2-35",.25],["1",.01],["4-3",.05]]; // weight formats by the actual catalogue; the single square film is placed once
+const WEIGHTS = [["16-9",.67],["2-35",.24],["1",.07],["4-3",.02]]; // weight formats by the actual catalogue; the single square film is placed once
 const SMALL = new Set(["1","4-3"]);
 const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
 let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
@@ -325,7 +330,7 @@ function pickProject(tileRatio) {
   }
   if (tileRatio === "1" && hostprommisPlaced) pool = pool.filter(project => project.id !== "hostprommis");
   if (!pool.length) throw new Error(`No project supplied for tile ratio ${tileRatio}`);
-  let bag = projectBags[tileRatio].filter(project => !recentProjectIds.slice(-5).includes(project.id));
+  let bag = projectBags[tileRatio].filter(project => !recentProjectIds.slice(-16).includes(project.id));
   if (!bag.length) {
     const freshBag = pool.slice();
     for (let i = freshBag.length - 1; i > 0; i--) {
@@ -333,17 +338,17 @@ function pickProject(tileRatio) {
       [freshBag[i], freshBag[j]] = [freshBag[j], freshBag[i]];
     }
     // Prefer a fresh cycle whose first few clips do not echo the immediately preceding tiles.
-    for (let attempt=0; attempt<12 && freshBag.length>1 && recentProjectIds.slice(-5).includes(freshBag[freshBag.length-1].id); attempt++) {
+    for (let attempt=0; attempt<12 && freshBag.length>1 && recentProjectIds.slice(-16).includes(freshBag[freshBag.length-1].id); attempt++) {
       freshBag.unshift(freshBag.pop());
     }
     projectBags[tileRatio] = freshBag;
   }
   const candidates = projectBags[tileRatio];
-  let index = candidates.findIndex(project => !recentProjectIds.slice(-5).includes(project.id));
+  let index = candidates.findIndex(project => !recentProjectIds.slice(-16).includes(project.id));
   if (index < 0) index = 0; // a single-item ratio pool cannot be made unique; its low weight limits repeats
   const [project] = candidates.splice(index,1);
   recentProjectIds.push(project.id);
-  if (recentProjectIds.length > 12) recentProjectIds.shift();
+  if (recentProjectIds.length > 32) recentProjectIds.shift();
   return project;
 }
 const tone = () => `--t:${Math.floor(rand() * 6)};`;
@@ -412,10 +417,16 @@ function segHTML(s) {
   const backgroundFile = {about:"about-bg.webp",rightnow:"rightnow-bg.webp",contact:"contact-bg.webp"}[s.kind];
   return `<div class="island info-copy--${s.kind}" style="width:${ISL}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${backgroundFile}" alt="" loading="eager" decoding="async"><span class="info-backdrop-shade"></span></div><div class="iside l">${side(s.L)}</div><div class="iside r">${side(s.R)}</div>${infoPanel(s.kind)}</div>`;
 }
-// Built once and repeated 3× so the loop join is invisible.
+// Geometry is shared for a seamless loop, but each repeated world run gets
+// its own project assignment. This prevents identical thumbnail patterns at
+// the loop seam and gives the visible viewport a much larger unique pool.
 const plan = buildPlan();
-const RUN_HTML = layerHTML(plan.top, HT, plan.dT) + `<div class="mid">${plan.mid.map(segHTML).join("")}</div>` + layerHTML(plan.bottom, HB, plan.dB);
-const renderRun = copy => `<div class="world-run" data-copy="${copy}">${RUN_HTML}</div>`;
+function buildRunHTML() {
+  return layerHTML(plan.top, HT, plan.dT)
+    + `<div class="mid">${plan.mid.map(segHTML).join("")}</div>`
+    + layerHTML(plan.bottom, HB, plan.dB);
+}
+const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRunHTML()}</div>`;
 
 
 
