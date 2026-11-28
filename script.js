@@ -29,11 +29,11 @@ const projects = [
   {id:"new09",title:"Project 09",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"https://img.youtube.com/vi/acMafsKQiK8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/acMafsKQiK8/hqdefault.jpg"},
   {id:"new10",title:"Project 10",ratio:"16-9",platform:"youtube",videoId:"lcQXgpyjHrw",video:"https://www.youtube.com/watch?v=lcQXgpyjHrw",image:"https://img.youtube.com/vi/lcQXgpyjHrw/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/lcQXgpyjHrw/hqdefault.jpg"},
   {id:"new11",title:"Project 11",ratio:"2-35",platform:"youtube",videoId:"hHhT0DtJwB4",video:"https://www.youtube.com/watch?v=hHhT0DtJwB4",image:"https://img.youtube.com/vi/hHhT0DtJwB4/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/hHhT0DtJwB4/hqdefault.jpg"},
-  {id:"ll-fest",title:"LL Fest",ratio:"16-9",platform:"local",video:"LL_Fest.mov",image:"LL_Fest-poster.jpg",preview:"LL_Fest.mov",previewPoster:"LL_Fest-poster.jpg"},
-  {id:"salen-insta",title:"Sälen",ratio:"1",platform:"local",video:"Sälen_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.jpg",preview:"Sälen_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.jpg"},
-  {id:"visby",title:"Visby",ratio:"1",platform:"local",video:"VISBY_1.mp4",image:"VISBY_1-poster.jpg",preview:"VISBY_1.mp4",previewPoster:"VISBY_1-poster.jpg"},
-  {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"local",video:"YourMindFestival_2026.mp4",image:"YourMindFestival_2026-poster.jpg",preview:"YourMindFestival_2026.mp4",previewPoster:"YourMindFestival_2026-poster.jpg"},
-  {id:"kolmarden",title:"Kolmården",ratio:"1",platform:"local",video:"Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg",vimeoUrl:"https://vimeo.com/894024734"}
+  {id:"ll-fest",title:"LL Fest",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",image:"LL_Fest-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",previewPoster:"LL_Fest-poster.jpg"},
+  {id:"salen-insta",title:"Sälen",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.jpg"},
+  {id:"visby",title:"Visby",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",image:"VISBY_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",previewPoster:"VISBY_1-poster.jpg"},
+  {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",image:"YourMindFestival_2026-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",previewPoster:"YourMindFestival_2026-poster.jpg"},
+  {id:"kolmarden",title:"Kolmården",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg",vimeoUrl:"https://vimeo.com/894024734"}
 ];
 
 const track = document.querySelector("#worldTrack");
@@ -688,7 +688,7 @@ function openProjectPlayer(tileNode, project) {
   if (!project || !project.video) return;
   stopActive();
   lastFocusedTile = tileNode;
-  const localMode = project.platform === "local";
+  const localMode = project.platform === "local" || project.platform === "cloudinary";
   const mediaflowMode = project.platform === "mediaflow";
   projectModal.querySelector(".project-modal-dialog").classList.toggle("local-mode", localMode);
   projectModalFrame.classList.toggle("local-mode", localMode);
@@ -696,7 +696,7 @@ function openProjectPlayer(tileNode, project) {
   projectModalFrame.classList.toggle("mediaflow-mode", mediaflowMode);
   projectModalTitle.textContent = "";
   projectModalLink.href = project.video;
-  projectModalLink.textContent = localMode ? "OPEN VIDEO FILE ↗" : mediaflowMode ? "OPEN VIDEO STREAM ↗" : `OPEN ON ${project.platform.toUpperCase()} ↗`;
+  projectModalLink.textContent = localMode ? "OPEN VIDEO ↗" : mediaflowMode ? "OPEN VIDEO STREAM ↗" : `OPEN ON ${project.platform.toUpperCase()} ↗`;
   projectModalFrame.replaceChildren();
 
   if (localMode) {
@@ -706,7 +706,7 @@ function openProjectPlayer(tileNode, project) {
     video.autoplay = true;
     video.playsInline = true;
     video.preload = "auto";
-    video.src = new URL(project.video, document.baseURI).href;
+    video.src = /^(https?:)?\/\//i.test(project.video) ? project.video : new URL(project.video, document.baseURI).href;
     video.addEventListener("loadedmetadata", () => video.play().catch(() => {}), {once:true});
     projectModalFrame.appendChild(video);
     video.load();
@@ -760,7 +760,7 @@ function activate(tileNode) {
     mountReel(tileNode, false);
   } else {
     const project = projects.find(item => item.id === tileNode.dataset.id);
-    if (project?.platform === "local" && project.ratio === tileNode.dataset.ratio) {
+    if ((project?.platform === "local" || project?.platform === "cloudinary") && project.ratio === tileNode.dataset.ratio) {
       const localPreview = tileNode.querySelector(".local-preview");
       if (localPreview) {
         const source = new URL(localPreview.dataset.src || project.preview, document.baseURI).href;
