@@ -120,19 +120,22 @@ function reelTile() {
    through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const WEIGHTS = [["16-9",.40],["2-35",.23],["1",.21],["4-3",.16]]; // landscape-led, with a genuine mix of all four formats
+const WEIGHTS = [["16-9",.69],["2-35",.25],["1",.01],["4-3",.05]]; // weight formats by the actual catalogue; the single square film is placed once
 const SMALL = new Set(["1","4-3"]);
 const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
-let seed = 20264;
+let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+let squareRatioPlanned = false;
 function pickRatio(ctx) {
   for (;;) {
     let x = rand(), acc = 0, k = "16-9";
     for (const [key, w] of WEIGHTS) { acc += w; if (x < acc) { k = key; break; } }
     const a = ctx[ctx.length-1], b = ctx[ctx.length-2];
+    if (k === "1" && squareRatioPlanned) continue;
     if (SMALL.has(k) && SMALL.has(a) && SMALL.has(b)) continue;
     if (k === "2-35" && a === k) continue; // avoid adjacent panorama cards in the same run
     if (a === k && b === k) continue;
+    if (k === "1") squareRatioPlanned = true;
     ctx.push(k); return k;
   }
 }
@@ -155,7 +158,7 @@ function okBlock(b, H) {
   const out = [];
   leaves(b, 0, 0, H * rho(b), H, out);
   // Smaller cards, but keep a practical minimum so footage remains legible.
-  return out.length > 0 && out.every(r => r.h >= 9 && r.w >= 16);
+  return out.length > 0 && out.every(r => r.h >= 9 && r.w >= 16 && r.h <= 28 && r.w <= 58);
 }
 const genMid = ctx => {
   for (let tries = 0; ; tries++) {
@@ -217,12 +220,16 @@ function rangeList(lo, hi, h, context = []) {
   }
 }
 const sumOf = list => list.reduce((a,k) => a + TILE_RATIOS[k], 0);
-function splitHeight() { // Four compact rows summing to HM; keep the info islands fine-grained too.
-  const base = HM / 4;
-  const a = base + (rand() - .5) * 1.2;
-  const b = base + (rand() - .5) * 1.2;
-  const c = base + (rand() - .5) * 1.2;
-  return [a, b, c, HM - a - b - c];
+function splitHeight() { // Unequal, shifting cuts keep the information islands from reading as a grid.
+  const cuts = [0, HM];
+  while (cuts.length < 5) {
+    const sorted = cuts.slice().sort((a,b) => a-b);
+    let best = null, span = 0;
+    for (let i=0;i<sorted.length-1;i++) if (sorted[i+1]-sorted[i] > span) { span=sorted[i+1]-sorted[i]; best=(sorted[i]+sorted[i+1])/2; }
+    cuts.push(best + (rand()-.5)*Math.min(2.4, span*.12));
+  }
+  cuts.sort((a,b)=>a-b);
+  return cuts.slice(1).map((v,i)=>v-cuts[i]);
 }
 function layerEvents(blocks, H, y0, total, out = []) {
   const s = total / blocks.reduce((a,b) => a + H * rho(b), 0); let x = 0;
@@ -268,8 +275,8 @@ function buildPlan() {
   const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .7 + rand()*.6), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
   let x = 0, si = 0;
   for (const o of ["seg","reel","seg","about","seg","rightnow","seg","contact"]) {
-    if (o === "seg") { const w = free * wts[si++] / ws; const rowH = HM / 4; const rows = Array.from({length:4}, (_, ri) => mk(rowH, w, .0005, c => genEdge(c, rowH))); plan.mid.push({kind:"seg", w, rows});
-      rows.forEach((blocks, ri) => { const ev = layerEvents(blocks, rowH, HT + ri * rowH, w); ev.forEach(e => midEv.push({x: e.x + x, y0: e.y0, y1: e.y1})); }); x += w; }
+    if (o === "seg") { const w = free * wts[si++] / ws; const blocks = mk(HM, w, .0005, c => genMid(c)); plan.mid.push({kind:"seg", w, blocks});
+      const ev = layerEvents(blocks, HM, HT, w); ev.forEach(e => midEv.push({x: e.x + x, y0: e.y0, y1: e.y1})); x += w; }
     else if (o === "reel") { plan.mid.push({kind:"reel", w: PANEL}); midEv.push({x, y0: HT, y1: HT+HM}, {x: x+PANEL, y0: HT, y1: HT+HM}); x += PANEL; }
     else {
       const isl = {kind: o, w: ISL, L: [], R: []};
@@ -308,31 +315,35 @@ const projectPools = Object.fromEntries(ratioKeys.map(ratio => [
   projects.filter(p => p.ratio === ratio && p.platform && p.video && (p.image || p.platform === "instagram" || p.platform === "mediaflow" || p.platform === "local"))
 ]));
 const projectBags = Object.fromEntries(ratioKeys.map(ratio => [ratio, []]));
-const lastProjectByRatio = {};
+const recentProjectIds = [];
 let hostprommisPlaced = false;
 function pickProject(tileRatio) {
-  const pool = projectPools[tileRatio] || [];
-  if (!pool.length) throw new Error(`No project supplied for tile ratio ${tileRatio}`);
+  let pool = projectPools[tileRatio] || [];
   if (tileRatio === "1" && !hostprommisPlaced) {
-    const hostprommisIndex = pool.findIndex(project => project.id === "hostprommis");
-    if (hostprommisIndex >= 0) {
-      hostprommisPlaced = true;
-      return pool[hostprommisIndex];
-    }
+    const square = pool.find(project => project.id === "hostprommis");
+    if (square) { hostprommisPlaced = true; recentProjectIds.push(square.id); return square; }
   }
-  if (!projectBags[tileRatio].length) {
+  if (tileRatio === "1" && hostprommisPlaced) pool = pool.filter(project => project.id !== "hostprommis");
+  if (!pool.length) throw new Error(`No project supplied for tile ratio ${tileRatio}`);
+  let bag = projectBags[tileRatio].filter(project => !recentProjectIds.slice(-5).includes(project.id));
+  if (!bag.length) {
     const freshBag = pool.slice();
     for (let i = freshBag.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [freshBag[i], freshBag[j]] = [freshBag[j], freshBag[i]];
     }
-    if (freshBag.length > 1 && freshBag[freshBag.length - 1].id === lastProjectByRatio[tileRatio]) {
-      [freshBag[0], freshBag[freshBag.length - 1]] = [freshBag[freshBag.length - 1], freshBag[0]];
+    // Prefer a fresh cycle whose first few clips do not echo the immediately preceding tiles.
+    for (let attempt=0; attempt<12 && freshBag.length>1 && recentProjectIds.slice(-5).includes(freshBag[freshBag.length-1].id); attempt++) {
+      freshBag.unshift(freshBag.pop());
     }
     projectBags[tileRatio] = freshBag;
   }
-  const project = projectBags[tileRatio].pop();
-  lastProjectByRatio[tileRatio] = project.id;
+  const candidates = projectBags[tileRatio];
+  let index = candidates.findIndex(project => !recentProjectIds.slice(-5).includes(project.id));
+  if (index < 0) index = 0; // a single-item ratio pool cannot be made unique; its low weight limits repeats
+  const [project] = candidates.splice(index,1);
+  recentProjectIds.push(project.id);
+  if (recentProjectIds.length > 12) recentProjectIds.shift();
   return project;
 }
 const tone = () => `--t:${Math.floor(rand() * 6)};`;
@@ -396,7 +407,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 </div>`;
 function segHTML(s) {
   if (s.kind === "reel") return reelTile();
-  if (s.kind === "seg") { const rowH = HM / 4; return `<div class="mseg" style="width:${s.w}svh">${s.rows.map((blocks, i) => `<div class="mrow" style="--h:${rowH}svh">${blocks.map(b => nodeHTML(b, "layer")).join("")}</div>`).join("")}</div>`; }
+  if (s.kind === "seg") return `<div class="mseg" style="width:${s.w}svh">${layerHTML(s.blocks, HM, 0)}</div>`;
   const side = rows => rows.map(r => `<div class="mrow" style="--h:${r.h}svh">${exact(r.list)}</div>`).join("");
   const backgroundFile = {about:"about-bg.webp",rightnow:"rightnow-bg.webp",contact:"contact-bg.webp"}[s.kind];
   return `<div class="island info-copy--${s.kind}" style="width:${ISL}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${backgroundFile}" alt="" loading="eager" decoding="async"><span class="info-backdrop-shade"></span></div><div class="iside l">${side(s.L)}</div><div class="iside r">${side(s.R)}</div>${infoPanel(s.kind)}</div>`;
