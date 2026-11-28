@@ -14,7 +14,7 @@ const projects = [
   {id:"hostprommis",title:"Höstprommis",ratio:"1",platform:"local",video:"hostprommis.mp4",image:"hostprommis-poster.jpg",preview:"hostprommis.mp4",previewPoster:"hostprommis-poster.jpg"},
   {id:"brand",title:"Skånetrafiken",ratio:"16-9",platform:"youtube",videoId:"UMjSnObIrWg",video:"https://www.youtube.com/watch?v=UMjSnObIrWg",image:"https://img.youtube.com/vi/UMjSnObIrWg/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/UMjSnObIrWg/hqdefault.jpg",note:"The everyday, in motion.",noteType:"A REGION IN MOTION"},
   {id:"bts",title:"Demokrati Pågår",ratio:"16-9",platform:"youtube",videoId:"DoNzgCG3Fgs",video:"https://www.youtube.com/watch?v=DoNzgCG3Fgs",image:"https://img.youtube.com/vi/DoNzgCG3Fgs/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/DoNzgCG3Fgs/hqdefault.jpg",note:"A big idea, brought down to earth.",noteType:"IDEAS IN ACTION"},
-  {id:"campaign",title:"Demokrativerkstaden",ratio:"4-3",platform:"youtube",videoId:"voEMRubg3p8",video:"https://www.youtube.com/watch?v=voEMRubg3p8",image:"https://img.youtube.com/vi/voEMRubg3p8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/voEMRubg3p8/hqdefault.jpg",note:"Democracy is something we do together.",noteType:"PARTICIPATION"},
+  {id:"campaign",title:"Demokrativerkstaden",ratio:"16-9",platform:"youtube",videoId:"voEMRubg3p8",video:"https://www.youtube.com/watch?v=voEMRubg3p8",image:"https://img.youtube.com/vi/voEMRubg3p8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/voEMRubg3p8/hqdefault.jpg",note:"Democracy is something we do together.",noteType:"PARTICIPATION"},
   {id:"events",title:"Uppdrag Ledamot",ratio:"16-9",platform:"youtube",videoId:"g80oZRFmm_E",video:"https://www.youtube.com/watch?v=g80oZRFmm_E",image:"https://img.youtube.com/vi/g80oZRFmm_E/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/g80oZRFmm_E/hqdefault.jpg",note:"A closer look at the work behind the role.",noteType:"BEHIND THE ROLE"},
   {id:"chasing",title:"Väddö",ratio:"2-35",platform:"youtube",videoId:"uZfV9U9B7TA",video:"https://www.youtube.com/watch?v=uZfV9U9B7TA",image:"https://img.youtube.com/vi/uZfV9U9B7TA/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/uZfV9U9B7TA/hqdefault.jpg",note:"A place, a rhythm, a little breathing room.",noteType:"A SMALL OBSERVATION"},
   {id:"music",title:"KTH, Innovation",ratio:"16-9",platform:"youtube",videoId:"wR9AfemNIOM",video:"https://www.youtube.com/watch?v=wR9AfemNIOM",image:"https://img.youtube.com/vi/wR9AfemNIOM/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/wR9AfemNIOM/hqdefault.jpg",note:"Curiosity turning into possibility.",noteType:"A STARTING POINT"},
@@ -217,11 +217,12 @@ function rangeList(lo, hi, h, context = []) {
   }
 }
 const sumOf = list => list.reduce((a,k) => a + TILE_RATIOS[k], 0);
-function splitHeight() { // 2 or 3 rows summing to HM
-  for (;;) {
-    if (rand() < .4) { const a = 18 + rand()*12; return [a, HM - a]; }
-    const a = 14 + rand()*5, b = 14 + rand()*(34 - a - 14 + 5); if (HM - a - b >= 14) return [a, b, HM - a - b];
-  }
+function splitHeight() { // Four compact rows summing to HM; keep the info islands fine-grained too.
+  const base = HM / 4;
+  const a = base + (rand() - .5) * 1.2;
+  const b = base + (rand() - .5) * 1.2;
+  const c = base + (rand() - .5) * 1.2;
+  return [a, b, c, HM - a - b - c];
 }
 function layerEvents(blocks, H, y0, total, out = []) {
   const s = total / blocks.reduce((a,b) => a + H * rho(b), 0); let x = 0;
@@ -267,8 +268,8 @@ function buildPlan() {
   const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .7 + rand()*.6), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
   let x = 0, si = 0;
   for (const o of ["seg","reel","seg","about","seg","rightnow","seg","contact"]) {
-    if (o === "seg") { const w = free * wts[si++] / ws; const blocks = mk(HM, w, .0005, genMid); plan.mid.push({kind:"seg", w, blocks});
-      const ev = layerEvents(blocks, HM, HT, w); ev.forEach(e => midEv.push({x: e.x + x, y0: e.y0, y1: e.y1})); x += w; }
+    if (o === "seg") { const w = free * wts[si++] / ws; const rowH = HM / 4; const rows = Array.from({length:4}, (_, ri) => mk(rowH, w, .0005, c => genEdge(c, rowH))); plan.mid.push({kind:"seg", w, rows});
+      rows.forEach((blocks, ri) => { const ev = layerEvents(blocks, rowH, HT + ri * rowH, w); ev.forEach(e => midEv.push({x: e.x + x, y0: e.y0, y1: e.y1})); }); x += w; }
     else if (o === "reel") { plan.mid.push({kind:"reel", w: PANEL}); midEv.push({x, y0: HT, y1: HT+HM}, {x: x+PANEL, y0: HT, y1: HT+HM}); x += PANEL; }
     else {
       const isl = {kind: o, w: ISL, L: [], R: []};
@@ -395,7 +396,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 </div>`;
 function segHTML(s) {
   if (s.kind === "reel") return reelTile();
-  if (s.kind === "seg") return `<div class="mseg" style="width:${s.w}svh">${s.blocks.map(b => nodeHTML(b, "layer")).join("")}</div>`;
+  if (s.kind === "seg") { const rowH = HM / 4; return `<div class="mseg" style="width:${s.w}svh">${s.rows.map((blocks, i) => `<div class="mrow" style="--h:${rowH}svh">${blocks.map(b => nodeHTML(b, "layer")).join("")}</div>`).join("")}</div>`; }
   const side = rows => rows.map(r => `<div class="mrow" style="--h:${r.h}svh">${exact(r.list)}</div>`).join("");
   const backgroundFile = {about:"about-bg.webp",rightnow:"rightnow-bg.webp",contact:"contact-bg.webp"}[s.kind];
   return `<div class="island info-copy--${s.kind}" style="width:${ISL}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${backgroundFile}" alt="" loading="eager" decoding="async"><span class="info-backdrop-shade"></span></div><div class="iside l">${side(s.L)}</div><div class="iside r">${side(s.R)}</div>${infoPanel(s.kind)}</div>`;

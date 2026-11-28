@@ -501,3 +501,9 @@ body.player-open{overflow:hidden}
   filter:blur(100px)!important;
   pointer-events:none!important;
 }
+
+/* V50.2 — four compact rows through the middle mosaic; the showreel remains the sole large centrepiece. */
+.mseg{flex-direction:column}
+.mseg > .mrow{flex:0 0 12svh;height:12svh;min-height:12svh;width:100%}
+/* Preview players are cropped by the tile viewport, never letterboxed inside it. */
+.tile-preview-frame{background:transparent}
