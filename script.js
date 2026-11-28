@@ -125,7 +125,7 @@ function reelTile() {
    through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const WEIGHTS = [["16-9",.67],["2-35",.24],["1",.07],["4-3",.02]]; // weight formats by the actual catalogue; the single square film is placed once
+const WEIGHTS = [["16-9",.69],["2-35",.24],["1",.07]]; // Only generate ratios with actual projects in the catalogue.
 const SMALL = new Set(["1","4-3"]);
 const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
 let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
