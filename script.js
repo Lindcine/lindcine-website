@@ -335,6 +335,9 @@ const PRIORITY_PROJECT_IDS = new Set([
   "bts",                 // Demokrati Pågår
   "vimeo-905568898"      // Unibet
 ]);
+// Keep the visually related Demokrativerkstaden film at the end of the first
+// 16:9 cycle so it cannot appear beside Demokrati Pågår near the start.
+const DEFERRED_PROJECT_IDS = new Set(["campaign"]);
 const projectPools = Object.fromEntries(ratioKeys.map(ratio => [
   ratio,
   projects.filter(p => p.ratio === ratio && p.platform && p.video && (p.image || p.platform === "instagram" || p.platform === "mediaflow" || p.platform === "local"))
@@ -350,12 +353,13 @@ function pickProject(tileRatio) {
   // has appeared once in the 34-tile cycle.
   if (!projectBags[tileRatio].length) {
     const preferred = pool.filter(p => PRIORITY_PROJECT_IDS.has(p.id));
-    const remaining = pool.filter(p => !PRIORITY_PROJECT_IDS.has(p.id));
+    const deferred = pool.filter(p => DEFERRED_PROJECT_IDS.has(p.id));
+    const remaining = pool.filter(p => !PRIORITY_PROJECT_IDS.has(p.id) && !DEFERRED_PROJECT_IDS.has(p.id));
     for (let i = remaining.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
     }
-    const freshBag = [...preferred, ...remaining];
+    const freshBag = [...preferred, ...remaining, ...deferred];
     if (freshBag.length > 1 && freshBag[0].id === lastProjectByRatio[tileRatio]) {
       const first = freshBag.shift(); freshBag.push(first);
     }
