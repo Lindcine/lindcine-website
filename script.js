@@ -113,7 +113,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
 
 function reelTile() {
   return `<article class="tile reel-tile" data-id="showreel" data-anchor="showreel" tabindex="0" role="button" aria-label="Play cinematography showreel">
-    <img class="reel-poster" src="https://vumbnail.com/${REEL_ID}.jpg" alt="Lucas Lindgren cinematography showreel thumbnail" loading="eager" decoding="async">
+    <img class="reel-poster" src="reel-poster.jpg" alt="Lucas Lindgren cinematography showreel thumbnail" loading="eager" decoding="async">
     <div class="reel-invite"><span class="reel-play">▶</span><span class="reel-label">WATCH SHOWREEL</span></div>
   </article>`;
 }
@@ -125,8 +125,8 @@ function reelTile() {
    through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const WEIGHTS = [["16-9",.69],["2-35",.24],["1",.07]]; // Only generate ratios with actual projects in the catalogue.
-const SMALL = new Set(["1","4-3"]);
+const WEIGHTS = [["16-9",.67],["2-35",.24],["1",.09]]; // weight formats by the actual catalogue; the single square film is placed once
+const SMALL = new Set(["1"]);
 const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
 let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
