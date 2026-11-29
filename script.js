@@ -9,7 +9,7 @@ const projects = [
   {id:"light",title:"KTH, Oscar",ratio:"16-9",platform:"youtube",videoId:"XnGmN8iuQmk",video:"https://www.youtube.com/watch?v=XnGmN8iuQmk",image:"https://img.youtube.com/vi/XnGmN8iuQmk/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/XnGmN8iuQmk/hqdefault.jpg",note:"An idea begins with a conversation.",noteType:"A PORTRAIT"},
   {id:"people",title:"Lärargalan 2023",ratio:"16-9",platform:"youtube",videoId:"f3GqDRXFZ_Y",video:"https://www.youtube.com/watch?v=f3GqDRXFZ_Y",image:"https://img.youtube.com/vi/f3GqDRXFZ_Y/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/f3GqDRXFZ_Y/hqdefault.jpg",note:"A room full of people making a difference.",noteType:"A NIGHT TO REMEMBER"},
   {id:"wedding",title:"Spritfabriken",ratio:"16-9",platform:"youtube",videoId:"q4J1hM7gOYU",video:"https://www.youtube.com/watch?v=q4J1hM7gOYU",image:"https://img.youtube.com/vi/q4J1hM7gOYU/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/q4J1hM7gOYU/hqdefault.jpg",note:"Character lives in the details.",noteType:"A SENSE OF PLACE"},
-  {id:"narrative",title:"Vattenfall, Fjärrvärme",ratio:"16-9",platform:"vimeo",videoId:"772037309",video:"https://vimeo.com/772037309",image:"https://vumbnail.com/772037309.jpg",note:"Energy, just beneath the surface.",noteType:"A DIFFERENT CURRENT"},
+  {id:"narrative",title:"Vattenfall, Fjärrvärme",ratio:"16-9",platform:"vimeo",videoId:"772037309",video:"https://vimeo.com/772037309",image:"vattenfall-fjarrvarme-poster.jpg",note:"Energy, just beneath the surface.",noteType:"A DIFFERENT CURRENT"},
   {id:"selected",title:"Aleris, Art Clinic",ratio:"16-9",platform:"youtube",videoId:"O1T5kZkfx6U",video:"https://www.youtube.com/watch?v=O1T5kZkfx6U",image:"https://img.youtube.com/vi/O1T5kZkfx6U/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/O1T5kZkfx6U/hqdefault.jpg",note:"Quiet precision. Human stories.",noteType:"PEOPLE FIRST"},
   {id:"hostprommis",title:"Höstprommis",ratio:"1",platform:"local",video:"hostprommis.mp4",image:"hostprommis-poster.jpg",preview:"hostprommis.mp4",previewPoster:"hostprommis-poster.jpg"},
   {id:"brand",title:"Skånetrafiken",ratio:"16-9",platform:"youtube",videoId:"UMjSnObIrWg",video:"https://www.youtube.com/watch?v=UMjSnObIrWg",image:"https://img.youtube.com/vi/UMjSnObIrWg/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/UMjSnObIrWg/hqdefault.jpg",note:"The everyday, in motion.",noteType:"A REGION IN MOTION"},
@@ -23,6 +23,8 @@ const projects = [
   {id:"new02",title:"Project 02",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"https://img.youtube.com/vi/7bjct80YFVU/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/7bjct80YFVU/hqdefault.jpg"},
   {id:"new03",title:"Project 03",ratio:"16-9",platform:"mediaflow",videoId:"03LEWFM2AD",video:"https://m.mediaflow.com/m3u8/03LEWFM2AD?multiRes=1",image:"project03-poster.jpg",posterText:""},
   {id:"new04",title:"Project 04",ratio:"16-9",platform:"vimeo",videoId:"420217296",video:"https://vimeo.com/420217296",image:"project04-poster.jpg"},
+  {id:"vimeo-905568898",title:"Unibet",ratio:"16-9",platform:"vimeo",videoId:"905568898",video:"https://vimeo.com/905568898",image:"project05-poster.jpg"},
+  {id:"vimeo-894024734",title:"Tele2",ratio:"16-9",platform:"vimeo",videoId:"894024734",video:"https://vimeo.com/894024734",image:"project06-poster.jpg"},
   {id:"new05",title:"Project 05",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"https://img.youtube.com/vi/rEvU1r6oW34/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/rEvU1r6oW34/hqdefault.jpg"},
   {id:"new06",title:"Project 06",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"https://img.youtube.com/vi/SRKoVi9C5b8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
   {id:"new07",title:"Project 07",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
@@ -34,7 +36,8 @@ const projects = [
   {id:"salen-insta",title:"Sälen",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.jpg"},
   {id:"visby",title:"Visby",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",image:"VISBY_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",previewPoster:"VISBY_1-poster.jpg"},
   {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",image:"YourMindFestival_2026-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",previewPoster:"YourMindFestival_2026-poster.jpg"},
-  {id:"kolmarden",title:"Kolmården",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg",vimeoUrl:"https://vimeo.com/894024734"}
+  {id:"kolmarden",title:"Kolmården",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg"},
+  {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"https://res.cloudinary.com/dzbjygtf/video/upload/so_auto/f_jpg/v1795990291/GRADED_V1_Converted.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4"}
 ];
 
 const track = document.querySelector("#worldTrack");
@@ -107,7 +110,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
   const note = project.note && COMMENT_PROJECT_IDS.has(project.id)
     ? `data-note="${esc(project.note)}" data-note-type="${esc(project.noteType || "A NOTE")}"`
     : "";
-  return `<article class="tile ${ratio} ${extra}" style="${placement}" data-id="${esc(project.id)}" data-ratio="${esc(tileRatio)}" ${platformData} ${note} tabindex="0" role="button" aria-label="Open project film">
+  return `<article class="tile ${ratio} ${extra}" style="${placement}" data-id="${esc(project.id)}" data-ratio="${esc(tileRatio)}" data-sequence="${project.placementSequence ?? ""}" data-cycle="${project.placementCycle ?? ""}" ${platformData} ${note} tabindex="0" role="button" aria-label="Open project film">
     <div class="tile-media">${image}${preview}</div>
   </article>`;
 }
@@ -126,24 +129,31 @@ function reelTile() {
    through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const WEIGHTS = [["16-9",.67],["2-35",.24],["1",.09]]; // weight formats by the actual catalogue; the single square film is placed once
-const SMALL = new Set(["1"]);
 const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
 let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-let squareRatioPlanned = false;
-function pickRatio(ctx) {
-  for (;;) {
-    let x = rand(), acc = 0, k = "16-9";
-    for (const [key, w] of WEIGHTS) { acc += w; if (x < acc) { k = key; break; } }
-    const a = ctx[ctx.length-1], b = ctx[ctx.length-2];
-    if (k === "1" && squareRatioPlanned) continue;
-    if (SMALL.has(k) && SMALL.has(a) && SMALL.has(b)) continue;
-    if (k === "2-35" && a === k) continue; // avoid adjacent panorama cards in the same run
-    if (a === k && b === k) continue;
-    if (k === "1") squareRatioPlanned = true;
-    ctx.push(k); return k;
+// One complete ratio cycle mirrors the actual catalogue. This is shared by
+// the whole first world, so all 34 projects can be placed once before a cycle
+// repeats, including all four square films (not just Höstprommis).
+const ratioPattern = (() => {
+  const base = projects.map(p => p.ratio).filter(r => TILE_RATIOS[r]);
+  for (let attempt = 0; attempt < 2000; attempt++) {
+    const a = base.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]];
+    }
+    let ok = true;
+    for (let i = 0; i < a.length; i++) {
+      if (a[i] === a[(i + 1) % a.length]) { ok = false; break; }
+    }
+    if (ok) return a;
   }
+  return base;
+})();
+function pickRatio(ctx) {
+  const k = ratioPattern[ctx.length % ratioPattern.length];
+  ctx.push(k);
+  return k;
 }
 const rho = n => n.leaf ? TILE_RATIOS[n.leaf] : n.h ? n.h.reduce((a,c) => a + rho(c), 0) : 1 / n.v.reduce((a,c) => a + 1/rho(c), 0);
 function leaves(n, x, y, w, h, out) {
@@ -163,14 +173,14 @@ function genNode(ctx, depth, stackOK) {
 function okBlock(b, H) {
   const out = [];
   leaves(b, 0, 0, H * rho(b), H, out);
-  // Smaller cards, but keep a practical minimum so footage remains legible.
-  return out.length > 0 && out.every(r => r.h >= 9 && r.w >= 16 && r.h <= 28 && r.w <= 58);
+  // Keep a practical minimum so footage remains legible; reject dense mini-tile clusters.
+  return out.length > 0 && out.length <= 4 && out.every(r => r.h >= 10.5 && r.w >= 20 && r.h <= 30 && r.w <= 72);
 }
 const genMid = ctx => {
   for (let tries = 0; ; tries++) {
     const c = ctx.slice();
     // More nested subdivisions create a finer, more editorial mosaic.
-    const depth = rand() < .42 ? 4 : 3;
+    const depth = rand() < .32 ? 3 : 2;
     const b = genNode(c, depth, true);
     if (okBlock(b, HM)) { ctx.splice(0, ctx.length, ...c); return b; }
     if (tries > 5000) { const fallback = {leaf: pickRatio(ctx)}; return fallback; }
@@ -181,19 +191,18 @@ const genEdge = (ctx, H) => {
     const c = ctx.slice();
     const mode = rand();
     let b;
-    if (mode < .43) {
-      // Finer horizontal runs in the outer bands; ratios remain exact.
-      const count = rand() < .72 ? 3 : 4;
+    if (mode < .38) {
+      // Occasional short runs; avoid long chains of tiny tiles.
+      const count = rand() < .58 ? 2 : 3;
       b = {h:Array.from({length:count}, () => ({leaf:pickRatio(c)}))};
-    } else if (mode < .60) {
+    } else if (mode < .61) {
       // Occasional two-tier stack; alternate the two wide formats so the
       // stacked pair does not read like duplicated cards.
-      const first = rand() < .66 ? "16-9" : "2-35";
-      const second = first === "16-9" ? "2-35" : "16-9";
-      c.push(first,second);
+      const first = pickRatio(c);
+      const second = pickRatio(c);
       b = {v:[{leaf:first},{leaf:second}]};
-    } else if (mode < .90) {
-      b = genNode(c, rand() < .42 ? 4 : 3, true);
+    } else if (mode < .94) {
+      b = genNode(c, rand() < .30 ? 3 : 2, true);
     } else {
       b = {leaf:pickRatio(c)};
     }
@@ -201,29 +210,30 @@ const genEdge = (ctx, H) => {
     if (tries > 5000) { const fallback = {leaf: pickRatio(ctx)}; return fallback; }
   }
 };
-function makeSeq(H, target, tol, gen) { // blocks whose natural widths sum to target ±tol (scaled to fit by flex)
-  let best = null, bestErr = Infinity;
-  for (let t = 0; t < 3000; t++) {
-    const ctx = [], list = []; let sum = 0;
-    while (sum < target * (1 - tol)) { const b = gen(ctx); list.push(b); sum += H * rho(b); }
-    const err = Math.abs(sum - target) / target;
-    if (err < bestErr) { best = list; bestErr = err; if (err <= tol) break; }
+function makeSeq(H, target, tol, gen, sharedContext) {
+  // A single deterministic pass is enough: flex scales the final block run to
+  // the target width. Avoid thousands of retries that would consume ratio
+  // slots without rendering them and break the unique-first project cycle.
+  const list = [];
+  let sum = 0;
+  while (sum < target) {
+    const block = gen(sharedContext);
+    list.push(block);
+    sum += H * rho(block);
   }
-  return best;
+  return list;
 }
 function rangeList(lo, hi, h, context = []) {
-  for (;;) {
-    const nextContext = context.slice(), list = [];
-    let s = 0;
-    while (s * h < lo) {
-      list.push(pickRatio(nextContext));
-      s += TILE_RATIOS[list[list.length-1]];
-    }
-    if (s * h <= hi) {
-      context.splice(0, context.length, ...nextContext);
-      return list;
-    }
+  const list = [];
+  let sum = 0;
+  // Keep the first catalogue ratio sequence intact. The final tile may extend
+  // a row slightly beyond the preferred width, but stays within the island.
+  while (sum * h < lo) {
+    const ratio = pickRatio(context);
+    list.push(ratio);
+    sum += TILE_RATIOS[ratio];
   }
+  return list;
 }
 const sumOf = list => list.reduce((a,k) => a + TILE_RATIOS[k], 0);
 function splitHeight() { // Unequal, shifting cuts keep the information islands from reading as a grid.
@@ -276,8 +286,9 @@ function hasLongSeam(ev) { // reject an almost-continuous vertical edge ≥55svh
 const shifted = (ev, d) => ev.map(e => ({x: (((e.x - d) % T) + T) % T, y0: e.y0, y1: e.y1}));
 function chooseShift(layerEv, midEv) { for (let i = 0; i < 4000; i++) { const d = rand() * T; if (!hasLongSeam(shifted(layerEv, d).concat(midEv))) return d; } return 0; }
 function buildPlan() {
-  const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen);
-  const plan = {top: mk(HT, T, .0003, c => genEdge(c, HT)), bottom: mk(HB, T, .0003, c => genEdge(c, HB)), mid: []};
+  const ratioContext = [];
+  const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen, ratioContext);
+  const plan = {top: [], bottom: [], mid: []};
   const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .7 + rand()*.6), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
   let x = 0, si = 0;
   for (const o of ["seg","reel","seg","about","seg","rightnow","seg","contact"]) {
@@ -288,7 +299,7 @@ function buildPlan() {
       const isl = {kind: o, w: ISL, L: [], R: []};
       for (const side of ["L","R"]) {
         let y = HT;
-        const sideContext = [];
+        const sideContext = ratioContext;
         splitHeight().forEach(h => {
           const list = rangeList(26, 52, h, sideContext), wd = sumOf(list) * h;
           const x0 = side === "L" ? x : x + ISL - wd;
@@ -304,54 +315,56 @@ function buildPlan() {
       plan.mid.push(isl); x += ISL;
     }
   }
+  plan.top = mk(HT, T, .0003, c => genEdge(c, HT));
+  plan.bottom = mk(HB, T, .0003, c => genEdge(c, HB));
   plan.dT = chooseShift(layerEvents(plan.top, HT, 0, T), midEv); plan.dB = chooseShift(layerEvents(plan.bottom, HB, HT+HM, T), midEv);
   return plan;
 }
 //--pure-end
-// Each clip is reserved for tiles with the same declared aspect ratio.
-// Separate shuffled bags keep the wall varied without mixing formats.
+// Tiles retain their exact declared ratio. The ratio cycle follows the complete catalogue.
 const ratioKeys = Object.keys(TILE_RATIOS);
 const COMMENT_PROJECT_IDS = new Set([
   "doc", "commercial", "light", "wedding",
   "landscape", "bts", "events", "docfilm"
 ]);
+const PRIORITY_PROJECT_IDS = new Set([
+  "doc",                 // The Beauty Of Gold
+  "docfilm",             // Skin — Short Film
+  "narrative",           // Vattenfall, Fjärrvärme
+  "brand",               // Skånetrafiken
+  "bts",                 // Demokrati Pågår
+  "vimeo-905568898"      // Unibet
+]);
 const projectPools = Object.fromEntries(ratioKeys.map(ratio => [
   ratio,
-  // Instagram uses its own tile poster, so it remains eligible without a hotlinked thumbnail URL.
   projects.filter(p => p.ratio === ratio && p.platform && p.video && (p.image || p.platform === "instagram" || p.platform === "mediaflow" || p.platform === "local"))
 ]));
 const projectBags = Object.fromEntries(ratioKeys.map(ratio => [ratio, []]));
-// Keep repetition control separate for each aspect ratio. A global history
-// is misleading because picks of other ratios used to consume the cooldown.
+let placementSequence = 0;
 const lastProjectByRatio = Object.fromEntries(ratioKeys.map(ratio => [ratio, null]));
-let hostprommisPlaced = false;
 function pickProject(tileRatio) {
-  let pool = projectPools[tileRatio] || [];
-  if (tileRatio === "1" && !hostprommisPlaced) {
-    const square = pool.find(project => project.id === "hostprommis");
-    if (square) { hostprommisPlaced = true; lastProjectByRatio[tileRatio] = square.id; return square; }
-  }
-  if (tileRatio === "1" && hostprommisPlaced) pool = pool.filter(project => project.id !== "hostprommis");
+  const pool = projectPools[tileRatio] || [];
   if (!pool.length) throw new Error(`No project supplied for tile ratio ${tileRatio}`);
-
-  // Each format gets a complete shuffled cycle before any title is repeated.
-  // At a cycle boundary, rotate the new cycle if its first item matches the
-  // previous cycle's final item.
+  // Priority titles lead each ratio's first full cycle. The remaining projects
+  // are shuffled, but none can repeat until every project in the catalogue
+  // has appeared once in the 34-tile cycle.
   if (!projectBags[tileRatio].length) {
-    const freshBag = pool.slice();
-    for (let i = freshBag.length - 1; i > 0; i--) {
+    const preferred = pool.filter(p => PRIORITY_PROJECT_IDS.has(p.id));
+    const remaining = pool.filter(p => !PRIORITY_PROJECT_IDS.has(p.id));
+    for (let i = remaining.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
-      [freshBag[i], freshBag[j]] = [freshBag[j], freshBag[i]];
+      [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
     }
+    const freshBag = [...preferred, ...remaining];
     if (freshBag.length > 1 && freshBag[0].id === lastProjectByRatio[tileRatio]) {
-      const first = freshBag.shift();
-      freshBag.push(first);
+      const first = freshBag.shift(); freshBag.push(first);
     }
     projectBags[tileRatio] = freshBag;
   }
   const project = projectBags[tileRatio].shift();
   lastProjectByRatio[tileRatio] = project.id;
-  return project;
+  const sequence = placementSequence++;
+  return {...project, placementSequence: sequence, placementCycle: Math.floor(sequence / projects.length)};
 }
 const tone = () => `--t:${Math.floor(rand() * 6)};`;
 function nodeHTML(n, parent) { // tile geometry follows the layout ratio, artwork may come from any project
@@ -424,9 +437,12 @@ function segHTML(s) {
 // the loop seam and gives the visible viewport a much larger unique pool.
 const plan = buildPlan();
 function buildRunHTML() {
-  return layerHTML(plan.top, HT, plan.dT)
-    + `<div class="mid">${plan.mid.map(segHTML).join("")}</div>`
-    + layerHTML(plan.bottom, HB, plan.dB);
+  // Assign the priority catalogue first to the middle band immediately before
+  // and after the showreel. DOM order remains top / middle / bottom.
+  const midHTML = `<div class="mid">${plan.mid.map(segHTML).join("")}</div>`;
+  const topHTML = layerHTML(plan.top, HT, plan.dT);
+  const bottomHTML = layerHTML(plan.bottom, HB, plan.dB);
+  return topHTML + midHTML + bottomHTML;
 }
 const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRunHTML()}</div>`;
 
@@ -441,11 +457,24 @@ function validateProjectCatalogue() {
     if (!allowed.has(p.ratio)) throw new Error(`Unsupported aspect ratio for ${p.id}: ${p.ratio}`);
     if (!p.video) throw new Error(`Missing project video URL for ${p.id}`);
   }
+  const counts = Object.fromEntries(Object.keys(TILE_RATIOS).map(r => [r, projects.filter(p => p.ratio === r).length]));
+  console.info("LINDCINE catalogue cycle:", projects.length, "unique projects", counts, "priority projects", [...PRIORITY_PROJECT_IDS]);
+  if (!projects.some(p => /picadeli/i.test(p.title))) console.warn("PIC A DELI MISSING: add the original Picadeli video URL and aspect ratio before publishing.");
 }
 
 function render() {
   validateProjectCatalogue();
   track.innerHTML = [0,1,2].map(renderRun).join("");
+  const firstWorld = track.querySelector('.world-run[data-copy="0"]');
+  const ordered = [...(firstWorld?.querySelectorAll(".tile[data-sequence]") || [])]
+    .sort((a,b) => Number(a.dataset.sequence) - Number(b.dataset.sequence));
+  const firstCycle = ordered.slice(0, projects.length);
+  const unique = new Set(firstCycle.map(el => el.dataset.id));
+  const audit = {catalogue: projects.length, firstCyclePlacements: firstCycle.length, uniqueProjectsBeforeRepeat: unique.size};
+  console.info("LINDCINE first-cycle audit:", audit);
+  if (firstCycle.length !== projects.length || unique.size !== projects.length) {
+    console.error("LINDCINE audit failed: project repetition started before every catalogue item appeared.");
+  }
 }
 
 function setWallGradientPositions() {
