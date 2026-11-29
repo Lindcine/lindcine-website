@@ -24,7 +24,7 @@ button{font:inherit;color:inherit}
 .tile-media{position:absolute;inset:0;overflow:hidden;background:linear-gradient(140deg,#242a2d,#0c0e10 78%)}
 .tile-media::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,rgba(0,0,0,.68),transparent 42%)}
 .tile-media img,.tile-media video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.2,.7,.2,1),opacity .25s}
-.tile-media .tile-poster{object-position:50% 50%;transform:scale(1.05)}
+.tile-media .tile-poster{object-position:50% 50%;transform:scale(1)}
 .tile-media video{opacity:0}
 .tile:hover .tile-media img{transform:scale(1.05)}
 .tile.is-active .tile-media video{opacity:1}
@@ -507,3 +507,12 @@ body.player-open{overflow:hidden}
 .mseg > .layer{flex:0 0 100%;width:100%;height:100%}
 /* Preview players are cropped by the tile viewport, never letterboxed inside it. */
 .tile-preview-frame{background:transparent}
+
+
+/* V50.21 — Skin thumbnail framing only.
+   Reframe the still without changing the tile's 2.35:1 geometry.
+   Slightly reveal more of the left edge and lower the visible image content. */
+.tile[data-id="docfilm"] .tile-media .tile-poster {
+  object-position: 42% 46%;
+  transform: scale(1);
+}
