@@ -320,35 +320,36 @@ const projectPools = Object.fromEntries(ratioKeys.map(ratio => [
   projects.filter(p => p.ratio === ratio && p.platform && p.video && (p.image || p.platform === "instagram" || p.platform === "mediaflow" || p.platform === "local"))
 ]));
 const projectBags = Object.fromEntries(ratioKeys.map(ratio => [ratio, []]));
-const recentProjectIds = [];
+// Keep repetition control separate for each aspect ratio. A global history
+// is misleading because picks of other ratios used to consume the cooldown.
+const lastProjectByRatio = Object.fromEntries(ratioKeys.map(ratio => [ratio, null]));
 let hostprommisPlaced = false;
 function pickProject(tileRatio) {
   let pool = projectPools[tileRatio] || [];
   if (tileRatio === "1" && !hostprommisPlaced) {
     const square = pool.find(project => project.id === "hostprommis");
-    if (square) { hostprommisPlaced = true; recentProjectIds.push(square.id); return square; }
+    if (square) { hostprommisPlaced = true; lastProjectByRatio[tileRatio] = square.id; return square; }
   }
   if (tileRatio === "1" && hostprommisPlaced) pool = pool.filter(project => project.id !== "hostprommis");
   if (!pool.length) throw new Error(`No project supplied for tile ratio ${tileRatio}`);
-  let bag = projectBags[tileRatio].filter(project => !recentProjectIds.slice(-16).includes(project.id));
-  if (!bag.length) {
+
+  // Each format gets a complete shuffled cycle before any title is repeated.
+  // At a cycle boundary, rotate the new cycle if its first item matches the
+  // previous cycle's final item.
+  if (!projectBags[tileRatio].length) {
     const freshBag = pool.slice();
     for (let i = freshBag.length - 1; i > 0; i--) {
       const j = Math.floor(rand() * (i + 1));
       [freshBag[i], freshBag[j]] = [freshBag[j], freshBag[i]];
     }
-    // Prefer a fresh cycle whose first few clips do not echo the immediately preceding tiles.
-    for (let attempt=0; attempt<12 && freshBag.length>1 && recentProjectIds.slice(-16).includes(freshBag[freshBag.length-1].id); attempt++) {
-      freshBag.unshift(freshBag.pop());
+    if (freshBag.length > 1 && freshBag[0].id === lastProjectByRatio[tileRatio]) {
+      const first = freshBag.shift();
+      freshBag.push(first);
     }
     projectBags[tileRatio] = freshBag;
   }
-  const candidates = projectBags[tileRatio];
-  let index = candidates.findIndex(project => !recentProjectIds.slice(-16).includes(project.id));
-  if (index < 0) index = 0; // a single-item ratio pool cannot be made unique; its low weight limits repeats
-  const [project] = candidates.splice(index,1);
-  recentProjectIds.push(project.id);
-  if (recentProjectIds.length > 32) recentProjectIds.shift();
+  const project = projectBags[tileRatio].shift();
+  lastProjectByRatio[tileRatio] = project.id;
   return project;
 }
 const tone = () => `--t:${Math.floor(rand() * 6)};`;
