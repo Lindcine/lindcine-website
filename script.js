@@ -37,7 +37,7 @@ const projects = [
   {id:"visby",title:"Visby",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",image:"VISBY_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",previewPoster:"VISBY_1-poster.jpg"},
   {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",image:"YourMindFestival_2026-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",previewPoster:"YourMindFestival_2026-poster.jpg"},
   {id:"kolmarden",title:"Kolmården",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg"},
-  {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"https://res.cloudinary.com/dzbjygtf/video/upload/so_auto/f_jpg/v1795990291/GRADED_V1_Converted.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4"}
+  {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"graded-v1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",previewPoster:"graded-v1-poster.jpg"}
 ];
 
 const track = document.querySelector("#worldTrack");
@@ -328,8 +328,8 @@ const COMMENT_PROJECT_IDS = new Set([
   "landscape", "bts", "events", "docfilm"
 ]);
 const PRIORITY_PROJECT_IDS = new Set([
+  "docfilm",             // Skin — Short Film: first 2.35:1 priority, close to the showreel
   "doc",                 // The Beauty Of Gold
-  "docfilm",             // Skin — Short Film
   "narrative",           // Vattenfall, Fjärrvärme
   "brand",               // Skånetrafiken
   "bts",                 // Demokrati Pågår
@@ -437,8 +437,10 @@ function segHTML(s) {
 // the loop seam and gives the visible viewport a much larger unique pool.
 const plan = buildPlan();
 function buildRunHTML() {
-  // Assign the priority catalogue first to the middle band immediately before
-  // and after the showreel. DOM order remains top / middle / bottom.
+  // Assign the priority catalogue first to the middle band around the showreel.
+  // Skin — Short Film leads the 2.35:1 priority pool so its first placement is
+  // allocated in this middle-band pass, before top and bottom bands are built.
+  // DOM order remains top / middle / bottom.
   const midHTML = `<div class="mid">${plan.mid.map(segHTML).join("")}</div>`;
   const topHTML = layerHTML(plan.top, HT, plan.dT);
   const bottomHTML = layerHTML(plan.bottom, HB, plan.dB);
