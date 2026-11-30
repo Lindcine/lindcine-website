@@ -347,7 +347,7 @@ const SECONDARY_PRIORITY_IDS = new Set(["wedding"]);
 const DEFERRED_PROJECT_IDS = new Set(["campaign"]);
 const projectPools = Object.fromEntries(ratioKeys.map(ratio => [
   ratio,
-  projects.filter(p => p.ratio === ratio && p.platform && p.video && (p.image || p.platform === "instagram" || p.platform === "mediaflow" || p.platform === "local"))
+  projects.filter(p => p.ratio === ratio && p.platform && p.video && (p.image || ["instagram","mediaflow","local","cloudinary"].includes(p.platform)))
 ]));
 let skeletonSequence = 0;
 const skeletonCursors = Object.fromEntries(ratioKeys.map(r => [r,0]));
@@ -424,8 +424,8 @@ function assignRunProjects(run) {
       const da=distance(pa,reelCenter), db=distance(pb,reelCenter);
       const nearA=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pa,p)),Infinity);
       const nearB=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pb,p)),Infinity);
-      const scoreA=pa.area*1.9-da*.18-(nearA<46?(46-nearA)*2.4:0);
-      const scoreB=pb.area*1.9-db*.18-(nearB<46?(46-nearB)*2.4:0);
+      const scoreA=pa.area*1.25-da*.62-(nearA<34?(34-nearA)*1.1:0);
+      const scoreB=pb.area*1.25-db*.62-(nearB<34?(34-nearB)*1.1:0);
       return scoreB-scoreA;
     });
     const slot=candidates[0], pos=position(slot);
