@@ -516,3 +516,39 @@ body.player-open{overflow:hidden}
   object-position: 42% 46%;
   transform: scale(1);
 }
+
+
+/* V50.22 — information-island hover: dim the film wall and reveal slow,
+   feathered dust motes over the About / Right Now / Contact photograph. */
+body.info-hover .tile { filter:brightness(.27); transition:filter 1.8s ease; }
+body.info-hover .island { filter:brightness(.27); transition:filter 1.8s ease; }
+body.info-hover .island.info-hover-active { filter:brightness(1)!important; }
+body.info-hover .island:not(.info-hover-active) .info-copy { filter:brightness(.3)!important; }
+body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!important; }
+.island > .info-copy { overflow:hidden!important; }
+.island > .info-copy::after {
+  content:""; position:absolute; z-index:0; inset:-9%; pointer-events:none; opacity:0;
+  background-image:
+    radial-gradient(circle, rgba(239,232,213,.62) 0 .65px, transparent 1.45px),
+    radial-gradient(circle, rgba(219,226,222,.42) 0 .8px, transparent 1.7px),
+    radial-gradient(circle, rgba(244,229,196,.34) 0 .55px, transparent 1.35px),
+    radial-gradient(circle, rgba(255,255,255,.26) 0 .7px, transparent 1.6px);
+  background-size:173px 151px, 239px 211px, 307px 263px, 127px 197px;
+  background-position:12px 19px, 83px 57px, 41px 129px, 101px 11px;
+  mix-blend-mode:screen; filter:blur(.18px);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 48%, #000 0%, rgba(0,0,0,.88) 48%, transparent 83%);
+  mask-image:radial-gradient(ellipse at 50% 48%, #000 0%, rgba(0,0,0,.88) 48%, transparent 83%);
+  transition:opacity 2.4s ease;
+}
+.island.info-hover-active > .info-copy::after {
+  opacity:.76; animation:infoDustGlide 42s linear infinite, infoDustPulse 9s ease-in-out infinite alternate;
+}
+@keyframes infoDustGlide {
+  0% { background-position:12px 19px, 83px 57px, 41px 129px, 101px 11px; transform:translate3d(-1.8%,-.8%,0); }
+  50% { background-position:91px 83px, 12px 139px, 167px 31px, 24px 104px; transform:translate3d(1.2%,.5%,0); }
+  100% { background-position:12px 19px, 83px 57px, 41px 129px, 101px 11px; transform:translate3d(2.4%,1.2%,0); }
+}
+@keyframes infoDustPulse { from { filter:blur(.18px); } to { filter:blur(.55px); } }
+@media (prefers-reduced-motion:reduce) {
+  .island.info-hover-active > .info-copy::after { animation:none!important; transition:opacity .2s ease; }
+}

@@ -20,7 +20,7 @@ const projects = [
   {id:"music",title:"KTH, Innovation",ratio:"16-9",platform:"youtube",videoId:"wR9AfemNIOM",video:"https://www.youtube.com/watch?v=wR9AfemNIOM",image:"https://img.youtube.com/vi/wR9AfemNIOM/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/wR9AfemNIOM/hqdefault.jpg",note:"Curiosity turning into possibility.",noteType:"A STARTING POINT"},
   {id:"docfilm",title:"Skin — Short Film",ratio:"2-35",platform:"vimeo",videoId:"239191351",video:"https://vimeo.com/239191351",image:"https://vumbnail.com/239191351.jpg",note:"A story told in gestures and atmosphere.",noteType:"SHORT FILM"},
   {id:"new01",title:"Project 01",ratio:"16-9",platform:"youtube",videoId:"97A397zoDRQ",video:"https://www.youtube.com/watch?v=97A397zoDRQ",image:"https://img.youtube.com/vi/97A397zoDRQ/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/97A397zoDRQ/hqdefault.jpg"},
-  {id:"new02",title:"Project 02",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"https://img.youtube.com/vi/7bjct80YFVU/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/7bjct80YFVU/hqdefault.jpg"},
+
   {id:"new03",title:"Project 03",ratio:"16-9",platform:"mediaflow",videoId:"03LEWFM2AD",video:"https://m.mediaflow.com/m3u8/03LEWFM2AD?multiRes=1",image:"project03-poster.jpg",posterText:""},
   {id:"new04",title:"Project 04",ratio:"16-9",platform:"vimeo",videoId:"420217296",video:"https://vimeo.com/420217296",image:"project04-poster.jpg"},
   {id:"vimeo-905568898",title:"Unibet",ratio:"16-9",platform:"vimeo",videoId:"905568898",video:"https://vimeo.com/905568898",image:"project05-poster.jpg"},
@@ -37,7 +37,7 @@ const projects = [
   {id:"salen-insta",title:"Sälen",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.jpg"},
   {id:"visby",title:"Visby",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",image:"VISBY_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",previewPoster:"VISBY_1-poster.jpg"},
   {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",image:"YourMindFestival_2026-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",previewPoster:"YourMindFestival_2026-poster.jpg"},
-  {id:"kolmarden",title:"Kolmården",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg"},
+  {id:"kolmarden",title:"Kolmården Insta 1_1",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg"},
   {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"graded-v1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",previewPoster:"graded-v1-poster.jpg"}
 ];
 
@@ -56,6 +56,7 @@ let cycleWidth = 0;
 let targetScroll = 0;
 let animationFrame = 0;
 let activeTile = null;
+let activeInfoPanel = null;
 let hoverTimer = 0;
 let noteTimer = 0;
 let noteTypeTimer = 0;
@@ -328,51 +329,161 @@ const COMMENT_PROJECT_IDS = new Set([
   "doc", "commercial", "light", "wedding",
   "landscape", "bts", "events", "docfilm"
 ]);
-const PRIORITY_PROJECT_IDS = new Set([
-  "docfilm",             // Skin — Short Film: first 2.35:1 priority, close to the showreel
-  "doc",                 // The Beauty Of Gold
+const PRIORITY_PROJECT_ORDER = [
+  "doc",                 // The Beauty of Golf
+  "docfilm",             // Skin — Short Film
   "narrative",           // Vattenfall, Fjärrvärme
   "brand",               // Skånetrafiken
   "bts",                 // Demokrati Pågår
-  "vimeo-905568898",     // Unibet
-  "vimeo-894024734",     // Airforestry
   "picadeli",            // Picadeli
-  "kolmarden"            // Kolmården square priority
-]);
-// Keep the visually related Demokrativerkstaden film at the end of the first
-// 16:9 cycle so it cannot appear beside Demokrati Pågår near the start.
+  "vimeo-905568898",     // Unibet
+  "vimeo-894024734",     // Airforestry (formerly Tele2)
+  "kolmarden"            // Kolmården Insta 1_1 (square priority)
+];
+const PRIORITY_PROJECT_IDS = new Set(PRIORITY_PROJECT_ORDER);
+// Spritfabriken is a secondary editorial pick: present prominently, but below
+// the nine explicitly requested priority projects.
+const SECONDARY_PRIORITY_IDS = new Set(["wedding"]);
 const DEFERRED_PROJECT_IDS = new Set(["campaign"]);
 const projectPools = Object.fromEntries(ratioKeys.map(ratio => [
   ratio,
   projects.filter(p => p.ratio === ratio && p.platform && p.video && (p.image || p.platform === "instagram" || p.platform === "mediaflow" || p.platform === "local"))
 ]));
-const projectBags = Object.fromEntries(ratioKeys.map(ratio => [ratio, []]));
-let placementSequence = 0;
-const lastProjectByRatio = Object.fromEntries(ratioKeys.map(ratio => [ratio, null]));
+let skeletonSequence = 0;
+const skeletonCursors = Object.fromEntries(ratioKeys.map(r => [r,0]));
 function pickProject(tileRatio) {
   const pool = projectPools[tileRatio] || [];
   if (!pool.length) throw new Error(`No project supplied for tile ratio ${tileRatio}`);
-  // Priority titles lead each ratio's first full cycle. The remaining projects
-  // are shuffled, but none can repeat until every project in the catalogue
-  // has appeared once in the 34-tile cycle.
-  if (!projectBags[tileRatio].length) {
-    const preferred = pool.filter(p => PRIORITY_PROJECT_IDS.has(p.id));
-    const deferred = pool.filter(p => DEFERRED_PROJECT_IDS.has(p.id));
-    const remaining = pool.filter(p => !PRIORITY_PROJECT_IDS.has(p.id) && !DEFERRED_PROJECT_IDS.has(p.id));
-    for (let i = remaining.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
-    }
-    const freshBag = [...preferred, ...remaining, ...deferred];
-    if (freshBag.length > 1 && freshBag[0].id === lastProjectByRatio[tileRatio]) {
-      const first = freshBag.shift(); freshBag.push(first);
-    }
-    projectBags[tileRatio] = freshBag;
+  const project = pool[skeletonCursors[tileRatio]++ % pool.length];
+  return {...project, placementSequence:skeletonSequence++, placementCycle:0};
+}
+function projectSourceKey(project) {
+  if (project.videoId) return `${project.platform}:${project.videoId}`;
+  return `${project.platform}:${String(project.video || "").split("?")[0]}`;
+}
+function validateProjectCatalogue() {
+  const allowed = new Set(["16-9", "2-35", "1", "4-3"]);
+  const ids = new Set(), sources = new Map();
+  for (const p of projects) {
+    if (ids.has(p.id)) throw new Error(`Duplicate project id: ${p.id}`);
+    ids.add(p.id);
+    if (!allowed.has(p.ratio)) throw new Error(`Unsupported aspect ratio for ${p.id}: ${p.ratio}`);
+    if (!p.video) throw new Error(`Missing project video URL for ${p.id}`);
+    const source = projectSourceKey(p);
+    if (sources.has(source)) throw new Error(`Duplicate video source: ${p.title} and ${sources.get(source)}`);
+    sources.set(source, p.title);
   }
-  const project = projectBags[tileRatio].shift();
-  lastProjectByRatio[tileRatio] = project.id;
-  const sequence = placementSequence++;
-  return {...project, placementSequence: sequence, placementCycle: Math.floor(sequence / projects.length)};
+  const counts = Object.fromEntries(Object.keys(TILE_RATIOS).map(r => [r, projects.filter(p => p.ratio === r).length]));
+  console.info("LINDCINE catalogue:", projects.length, "unique films", counts, "priority projects", PRIORITY_PROJECT_ORDER);
+}
+
+function tileCenter(node, runRect, vh) {
+  const r = node.getBoundingClientRect();
+  return {x:(r.left-runRect.left+r.width/2)/vh, y:(r.top-runRect.top+r.height/2)/vh, area:(r.width*r.height)/(vh*vh), w:r.width/vh, h:r.height/vh};
+}
+function distance(a,b) { return Math.hypot(a.x-b.x, (a.y-b.y)*1.35); }
+function applyProjectToSlot(slot, project, sequence) {
+  const cycle = Math.floor(sequence / projects.length);
+  const markup = tile({...project, placementSequence:sequence, placementCycle:cycle}, "wall-tile", false, "", project.ratio);
+  const template = document.createElement("template");
+  template.innerHTML = markup.trim();
+  const fresh = template.content.firstElementChild;
+  const attrs = ["data-id","data-ratio","data-sequence","data-cycle","data-platform","data-video-id","data-video-url","data-note","data-note-type","aria-label","tabindex","role"];
+  for (const attr of attrs) {
+    slot.removeAttribute(attr);
+    if (fresh.hasAttribute(attr)) slot.setAttribute(attr, fresh.getAttribute(attr));
+  }
+  slot.classList.toggle("hostprommis-tile", project.id === "hostprommis");
+  slot.innerHTML = fresh.innerHTML;
+}
+function assignRunProjects(run) {
+  const vh = Math.max(1, window.innerHeight / 100);
+  const runRect = run.getBoundingClientRect();
+  const allSlots = [...run.querySelectorAll('.tile[data-ratio]:not(.reel-tile)')];
+  const unused = new Set(allSlots);
+  const assigned = [];
+  const projectPositions = new Map();
+  let sequence = 0;
+  const reel = run.querySelector('.reel-tile');
+  const reelRect = reel?.getBoundingClientRect();
+  const reelCenter = reelRect ? {x:(reelRect.left-runRect.left+reelRect.width/2)/vh,y:(reelRect.top-runRect.top+reelRect.height/2)/vh} : {x:0,y:50};
+  const position = slot => tileCenter(slot, runRect, vh);
+
+  // First, give the requested priority films the largest available slots in
+  // the middle band, balancing area against proximity to the showreel.
+  const middleSlots = [...run.querySelectorAll('.mid .mseg .tile[data-ratio]:not(.reel-tile)')];
+  const chosenPriorityPositions = [];
+  const orderedPriorities = PRIORITY_PROJECT_ORDER.map(id => projects.find(p => p.id === id)).filter(Boolean);
+  for (const project of orderedPriorities) {
+    let candidates = [...unused].filter(slot => slot.dataset.ratio === project.ratio && middleSlots.includes(slot));
+    if (!candidates.length) candidates = [...unused].filter(slot => slot.dataset.ratio === project.ratio && slot.closest('.mid'));
+    if (!candidates.length) candidates = [...unused].filter(slot => slot.dataset.ratio === project.ratio);
+    if (!candidates.length) throw new Error(`No matching layout slot for priority project ${project.title} (${project.ratio})`);
+    candidates.sort((a,b) => {
+      const pa=position(a), pb=position(b);
+      const da=distance(pa,reelCenter), db=distance(pb,reelCenter);
+      const nearA=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pa,p)),Infinity);
+      const nearB=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pb,p)),Infinity);
+      const scoreA=pa.area*1.9-da*.18-(nearA<46?(46-nearA)*2.4:0);
+      const scoreB=pb.area*1.9-db*.18-(nearB<46?(46-nearB)*2.4:0);
+      return scoreB-scoreA;
+    });
+    const slot=candidates[0], pos=position(slot);
+    applyProjectToSlot(slot, project, sequence++);
+    unused.delete(slot); assigned.push({project,slot,pos}); chosenPriorityPositions.push(pos);
+    projectPositions.set(project.id,[pos]);
+  }
+
+  // Place every remaining film exactly once before permitting any repeat.
+  // Farthest-point selection spreads these unique placements across the wall
+  // instead of creating dense little sub-grids beside the priority cluster.
+  const secondary = projects.filter(p => SECONDARY_PRIORITY_IDS.has(p.id));
+  const remainingProjects = projects.filter(p => !PRIORITY_PROJECT_IDS.has(p.id) && !SECONDARY_PRIORITY_IDS.has(p.id));
+  for (let i=remainingProjects.length-1;i>0;i--) { const j=Math.floor(rand()*(i+1)); [remainingProjects[i],remainingProjects[j]]=[remainingProjects[j],remainingProjects[i]]; }
+  remainingProjects.unshift(...secondary);
+  for (const project of remainingProjects) {
+    const candidates=[...unused].filter(slot=>slot.dataset.ratio===project.ratio);
+    if (!candidates.length) throw new Error(`Not enough unique slots for ${project.title} (${project.ratio})`);
+    candidates.sort((a,b)=>{
+      const pa=position(a), pb=position(b);
+      const da=assigned.length?Math.min(...assigned.map(x=>distance(pa,x.pos))):0;
+      const db=assigned.length?Math.min(...assigned.map(x=>distance(pb,x.pos))):0;
+      return (db+pb.area*.015)-(da+pa.area*.015);
+    });
+    const slot=candidates[0], pos=position(slot);
+    applyProjectToSlot(slot,project,sequence++);
+    unused.delete(slot); assigned.push({project,slot,pos}); projectPositions.set(project.id,[pos]);
+  }
+
+  // Only after all unique films have a home do we reuse anything. Repeats are
+  // assigned to the slot farthest from the same film and its close visual pair.
+  const relatedGroups = {bts:"democracy",campaign:"democracy"};
+  for (const slot of [...unused]) {
+    const pool=projects.filter(p=>p.ratio===slot.dataset.ratio);
+    if (!pool.length) throw new Error(`No repeat pool for ${slot.dataset.ratio}`);
+    const pos=position(slot);
+    pool.sort((a,b)=>{
+      const apos=projectPositions.get(a.id)||[], bpos=projectPositions.get(b.id)||[];
+      const ad=apos.length?Math.min(...apos.map(p=>distance(pos,p))):9999;
+      const bd=bpos.length?Math.min(...bpos.map(p=>distance(pos,p))):9999;
+      const ag=Object.entries(relatedGroups).some(([id,g])=>id===a.id)?"democracy":null;
+      const bg=Object.entries(relatedGroups).some(([id,g])=>id===b.id)?"democracy":null;
+      const aGroup=ag?projects.filter(p=>relatedGroups[p.id]===ag).flatMap(p=>projectPositions.get(p.id)||[]):[];
+      const bGroup=bg?projects.filter(p=>relatedGroups[p.id]===bg).flatMap(p=>projectPositions.get(p.id)||[]):[];
+      const agd=aGroup.length?Math.min(...aGroup.map(p=>distance(pos,p))):9999;
+      const bgd=bGroup.length?Math.min(...bGroup.map(p=>distance(pos,p))):9999;
+      return (bd+Math.min(bgd,220)*.35)-(ad+Math.min(agd,220)*.35);
+    });
+    const project=pool[0];
+    applyProjectToSlot(slot,project,sequence++);
+    const list=projectPositions.get(project.id)||[]; list.push(pos); projectPositions.set(project.id,list);
+  }
+
+  const uniqueFirst=assigned.length===projects.length && new Set(assigned.map(x=>projectSourceKey(x.project))).size===projects.length;
+  run.dataset.catalogueUnique=String(uniqueFirst);
+  run.dataset.uniqueCount=String(new Set(assigned.map(x=>projectSourceKey(x.project))).size);
+  run.dataset.priorityPlaced=String(orderedPriorities.length);
+  if (!uniqueFirst) console.error("LINDCINE per-world unique placement audit failed", run.dataset);
 }
 const tone = () => `--t:${Math.floor(rand() * 6)};`;
 function nodeHTML(n, parent) { // tile geometry follows the layout ratio, artwork may come from any project
@@ -458,32 +569,16 @@ const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRun
 
 
 
-function validateProjectCatalogue() {
-  const allowed = new Set(["16-9", "2-35", "1", "4-3"]);
-  const ids = new Set();
-  for (const p of projects) {
-    if (ids.has(p.id)) throw new Error(`Duplicate project id: ${p.id}`);
-    ids.add(p.id);
-    if (!allowed.has(p.ratio)) throw new Error(`Unsupported aspect ratio for ${p.id}: ${p.ratio}`);
-    if (!p.video) throw new Error(`Missing project video URL for ${p.id}`);
-  }
-  const counts = Object.fromEntries(Object.keys(TILE_RATIOS).map(r => [r, projects.filter(p => p.ratio === r).length]));
-  console.info("LINDCINE catalogue cycle:", projects.length, "unique projects", counts, "priority projects", [...PRIORITY_PROJECT_IDS]);
-  
-}
-
 function render() {
   validateProjectCatalogue();
   track.innerHTML = [0,1,2].map(renderRun).join("");
-  const firstWorld = track.querySelector('.world-run[data-copy="0"]');
-  const ordered = [...(firstWorld?.querySelectorAll(".tile[data-sequence]") || [])]
-    .sort((a,b) => Number(a.dataset.sequence) - Number(b.dataset.sequence));
-  const firstCycle = ordered.slice(0, projects.length);
-  const unique = new Set(firstCycle.map(el => el.dataset.id));
-  const audit = {catalogue: projects.length, firstCyclePlacements: firstCycle.length, uniqueProjectsBeforeRepeat: unique.size};
-  console.info("LINDCINE first-cycle audit:", audit);
-  if (firstCycle.length !== projects.length || unique.size !== projects.length) {
-    console.error("LINDCINE audit failed: project repetition started before every catalogue item appeared.");
+  track.querySelectorAll(".world-run").forEach(assignRunProjects);
+  for (const run of track.querySelectorAll(".world-run")) {
+    const ordered = [...run.querySelectorAll('.tile[data-id]:not(.reel-tile)[data-sequence]')].sort((a,b)=>Number(a.dataset.sequence)-Number(b.dataset.sequence));
+    const uniqueCount = new Set(ordered.slice(0, projects.length).map(node => {
+      const p=projects.find(item=>item.id===node.dataset.id); return p ? projectSourceKey(p) : node.dataset.id;
+    })).size;
+    console.info("LINDCINE per-world catalogue audit:", {copy:run.dataset.copy,catalogue:projects.length,uniqueFilmsPlaced:run.dataset.uniqueCount,priorityPlaced:run.dataset.priorityPlaced,firstDomWindowUnique:uniqueCount});
   }
 }
 
@@ -506,7 +601,32 @@ function middleRun() {
   return track.querySelector('.world-run[data-copy="1"]');
 }
 
+function clearInfoPanelHover() {
+  if (activeInfoPanel) {
+    activeInfoPanel.classList.remove("info-hover-active");
+    activeInfoPanel.closest(".island")?.classList.remove("info-hover-active");
+    activeInfoPanel = null;
+  }
+  document.body.classList.remove("info-hover");
+}
+function activateInfoPanel(panel) {
+  if (!panel) return;
+  if (activeInfoPanel === panel) return;
+  stopActive();
+  clearInfoPanelHover();
+  activeInfoPanel = panel;
+  panel.classList.add("info-hover-active");
+  panel.closest(".island")?.classList.add("info-hover-active");
+  document.body.classList.add("info-hover", "dim");
+}
+function deactivateInfoPanel(panel) {
+  if (activeInfoPanel !== panel) return;
+  clearInfoPanelHover();
+  document.body.classList.remove("dim");
+}
+
 function stopActive() {
+  clearInfoPanelHover();
   clearTimeout(noteTimer);
   clearTimeout(noteTypeTimer);
   clearTimeout(dimTimer);
@@ -876,6 +996,14 @@ function bindTiles() {
   projectModalLink.addEventListener("click", event => event.stopPropagation());
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") closeProjectPlayer();
+  });
+  track.querySelectorAll(".info-copy").forEach(panel => {
+    panel.addEventListener("mouseenter", () => activateInfoPanel(panel));
+    panel.addEventListener("mouseleave", () => deactivateInfoPanel(panel));
+    panel.addEventListener("focusin", () => activateInfoPanel(panel));
+    panel.addEventListener("focusout", event => {
+      if (!panel.contains(event.relatedTarget)) deactivateInfoPanel(panel);
+    });
   });
   track.querySelectorAll(".tile").forEach(tileNode => {
     tileNode.addEventListener("mouseenter", () => {
