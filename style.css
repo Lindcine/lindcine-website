@@ -644,3 +644,27 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 @media(prefers-reduced-motion:reduce){
   .island.info-hover-active > .info-copy::after{animation:none!important;transition:opacity .2s ease}
 }
+
+
+/* V50.27 — restrained atmospheric overlay: subtle light leak, almost no particles. */
+.island .info-backdrop::after{
+  background-image:
+    radial-gradient(circle, rgba(242,235,218,.10) 0 .35px, transparent 1.2px),
+    radial-gradient(circle, rgba(220,229,225,.07) 0 .4px, transparent 1.3px),
+    radial-gradient(ellipse at 16% 78%, rgba(226,151,91,.105) 0%, rgba(226,151,91,.035) 24%, transparent 58%),
+    radial-gradient(ellipse at 84% 18%, rgba(118,166,184,.075) 0%, rgba(118,166,184,.025) 27%, transparent 62%),
+    linear-gradient(112deg, transparent 28%, rgba(247,190,128,.025) 44%, rgba(247,190,128,.055) 51%, rgba(247,190,128,.015) 59%, transparent 78%);
+  background-size:617px 541px, 773px 677px, 180% 180%, 175% 175%, 280% 280%;
+  filter:blur(2.4px);
+}
+.island.info-hover-active .info-backdrop::after{
+  opacity:.22;
+  animation:infoAtmosphereV527 68s ease-in-out infinite alternate;
+}
+@keyframes infoAtmosphereV527{
+  0%{background-position:13px 21px,119px 73px,-24% 115%,116% -20%,-80% 20%;transform:translate3d(-.2%,.1%,0) scale(1.005)}
+  50%{background-position:71px 89px,27px 151px,18% 76%,74% 12%,8% 48%;transform:translate3d(.25%,-.15%,0) scale(1.012)}
+  100%{background-position:13px 21px,119px 73px,72% 8%,12% 90%,95% 76%;transform:translate3d(.1%,.2%,0) scale(1.005)}
+}
+/* Preserve the previously approved Skin framing exactly. */
+.tile[data-id="docfilm"] .tile-media .tile-poster{object-position:42% 46%;transform:scale(1)!important;}
