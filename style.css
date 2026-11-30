@@ -598,32 +598,43 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   .island.info-hover-active > .info-copy::after{animation:none!important;transition:opacity .2s ease}
 }
 
-/* V50.24 — quieter, more atmospheric information-island overlay. */
-.island > .info-copy::after{
-  inset:-16%!important;
-  opacity:0!important;
+/* V50.25 — full-image atmospheric overlay, not confined to the text panel. */
+.island .info-backdrop{isolation:isolate;}
+.island .info-backdrop-shade{z-index:1;}
+.island .info-backdrop::after{
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:-8%;
+  pointer-events:none;
+  opacity:0;
   background-image:
-    radial-gradient(circle, rgba(242,235,218,.36) 0 .55px, transparent 1.45px),
-    radial-gradient(circle, rgba(220,229,225,.23) 0 .6px, transparent 1.65px),
-    radial-gradient(ellipse at 18% 72%, rgba(226,151,91,.12) 0%, rgba(226,151,91,.055) 20%, transparent 52%),
-    radial-gradient(ellipse at 78% 24%, rgba(118,166,184,.10) 0%, rgba(118,166,184,.045) 24%, transparent 58%),
-    linear-gradient(112deg, transparent 22%, rgba(247,190,128,.045) 43%, rgba(247,190,128,.09) 50%, rgba(247,190,128,.025) 58%, transparent 76%);
-  background-size:311px 271px, 433px 367px, 150% 150%, 145% 145%, 220% 220%;
+    radial-gradient(circle, rgba(242,235,218,.20) 0 .45px, transparent 1.35px),
+    radial-gradient(circle, rgba(220,229,225,.13) 0 .5px, transparent 1.55px),
+    radial-gradient(ellipse at 18% 72%, rgba(226,151,91,.13) 0%, rgba(226,151,91,.055) 22%, transparent 54%),
+    radial-gradient(ellipse at 78% 24%, rgba(118,166,184,.11) 0%, rgba(118,166,184,.04) 26%, transparent 60%),
+    linear-gradient(112deg, transparent 22%, rgba(247,190,128,.035) 43%, rgba(247,190,128,.075) 50%, rgba(247,190,128,.02) 58%, transparent 76%);
+  background-size:401px 351px, 563px 477px, 155% 155%, 150% 150%, 240% 240%;
   background-position:13px 21px, 119px 73px, -24% 115%, 116% -20%, -80% 20%;
   mix-blend-mode:screen;
-  filter:blur(1.1px);
-  -webkit-mask-image:radial-gradient(ellipse at 50% 48%, #000 0%, rgba(0,0,0,.8) 44%, transparent 84%);
-  mask-image:radial-gradient(ellipse at 50% 48%, #000 0%, rgba(0,0,0,.8) 44%, transparent 84%);
+  filter:blur(1.4px);
+  -webkit-mask-image:radial-gradient(ellipse at 50% 48%, #000 0%, rgba(0,0,0,.78) 44%, transparent 84%);
+  mask-image:radial-gradient(ellipse at 50% 48%, #000 0%, rgba(0,0,0,.78) 44%, transparent 84%);
   transition:opacity 2.2s ease;
 }
-.island.info-hover-active > .info-copy::after{
-  opacity:.27!important;
-  animation:infoAtmosphereV524 48s ease-in-out infinite alternate!important;
+.island.info-hover-active .info-backdrop::after{
+  opacity:.34;
+  animation:infoAtmosphereV525 54s ease-in-out infinite alternate;
 }
-@keyframes infoAtmosphereV524{
-  0%{background-position:13px 21px,119px 73px,-24% 115%,116% -20%,-80% 20%;transform:translate3d(-.4%,.2%,0)}
-  50%{background-position:71px 89px,27px 151px,18% 76%,74% 12%,8% 48%;transform:translate3d(.5%,-.35%,0)}
-  100%{background-position:13px 21px,119px 73px,72% 8%,12% 90%,95% 76%;transform:translate3d(.2%,.4%,0)}
+@keyframes infoAtmosphereV525{
+  0%{background-position:13px 21px,119px 73px,-24% 115%,116% -20%,-80% 20%;transform:translate3d(-.35%,.15%,0) scale(1.01)}
+  50%{background-position:71px 89px,27px 151px,18% 76%,74% 12%,8% 48%;transform:translate3d(.4%,-.25%,0) scale(1.025)}
+  100%{background-position:13px 21px,119px 73px,72% 8%,12% 90%,95% 76%;transform:translate3d(.15%,.35%,0) scale(1.01)}
+}
+/* Keep only a very small number of faint motes; the moving haze/light leak is the main effect. */
+.island > .info-copy::after{display:none!important;}
+@media(prefers-reduced-motion:reduce){
+  .island.info-hover-active .info-backdrop::after{animation:none!important;transition:opacity .2s ease}
 }
 /* A touch more image presence in the extra-wide Project 11 tile. */
 .tile[data-id="new11"] .tile-poster{transform:scale(1.085)!important;}

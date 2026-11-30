@@ -424,8 +424,10 @@ function assignRunProjects(run) {
       const da=distance(pa,reelCenter), db=distance(pb,reelCenter);
       const nearA=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pa,p)),Infinity);
       const nearB=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pb,p)),Infinity);
-      const scoreA=pa.area*1.25-da*.62-(nearA<34?(34-nearA)*1.1:0);
-      const scoreB=pb.area*1.25-db*.62-(nearB<34?(34-nearB)*1.1:0);
+      // Proximity to the showreel is the primary objective; area is only a
+      // tie-breaker. Keep the priority group distributed around the reel.
+      const scoreA=pa.area*.28-da*2.35-(nearA<25?(25-nearA)*.42:0);
+      const scoreB=pb.area*.28-db*2.35-(nearB<25?(25-nearB)*.42:0);
       return scoreB-scoreA;
     });
     const slot=candidates[0], pos=position(slot);
