@@ -444,6 +444,8 @@ function assignRunProjects(run) {
   const remainingProjects = projects.filter(p => !PRIORITY_PROJECT_IDS.has(p.id) && !SECONDARY_PRIORITY_IDS.has(p.id));
   for (let i=remainingProjects.length-1;i>0;i--) { const j=Math.floor(rand()*(i+1)); [remainingProjects[i],remainingProjects[j]]=[remainingProjects[j],remainingProjects[i]]; }
   remainingProjects.unshift(...secondary);
+  const EBO_PAIR_IDS = new Set(["wedding", "spritfabriken-boe-2"]);
+  const EBO_MIN_DISTANCE = 88; // keep the two Spritfabriken films well apart in the mosaic
   for (const project of remainingProjects) {
     const candidates=[...unused].filter(slot=>slot.dataset.ratio===project.ratio);
     if (!candidates.length) throw new Error(`Not enough unique slots for ${project.title} (${project.ratio})`);
@@ -451,7 +453,12 @@ function assignRunProjects(run) {
       const pa=position(a), pb=position(b);
       const da=assigned.length?Math.min(...assigned.map(x=>distance(pa,x.pos))):0;
       const db=assigned.length?Math.min(...assigned.map(x=>distance(pb,x.pos))):0;
-      return (db+pb.area*.015)-(da+pa.area*.015);
+      const otherEbo = assigned.filter(x=>EBO_PAIR_IDS.has(x.project.id) && x.project.id!==project.id);
+      const eboA = otherEbo.length?Math.min(...otherEbo.map(x=>distance(pa,x.pos))):9999;
+      const eboB = otherEbo.length?Math.min(...otherEbo.map(x=>distance(pb,x.pos))):9999;
+      const eboPenaltyA = EBO_PAIR_IDS.has(project.id) ? Math.max(0,EBO_MIN_DISTANCE-eboA)*9 : 0;
+      const eboPenaltyB = EBO_PAIR_IDS.has(project.id) ? Math.max(0,EBO_MIN_DISTANCE-eboB)*9 : 0;
+      return (db+pb.area*.015-eboPenaltyB)-(da+pa.area*.015-eboPenaltyA);
     });
     const slot=candidates[0], pos=position(slot);
     applyProjectToSlot(slot,project,sequence++);
@@ -475,12 +482,17 @@ function assignRunProjects(run) {
       const bGroup=bg?projects.filter(p=>relatedGroups[p.id]===bg).flatMap(p=>projectPositions.get(p.id)||[]):[];
       const agd=aGroup.length?Math.min(...aGroup.map(p=>distance(pos,p))):9999;
       const bgd=bGroup.length?Math.min(...bGroup.map(p=>distance(pos,p))):9999;
+      const eboPositions=projects.filter(p=>EBO_PAIR_IDS.has(p.id)).flatMap(p=>projectPositions.get(p.id)||[]);
+      const eboA=EBO_PAIR_IDS.has(a.id)&&eboPositions.length?Math.min(...eboPositions.map(p=>distance(pos,p))):9999;
+      const eboB=EBO_PAIR_IDS.has(b.id)&&eboPositions.length?Math.min(...eboPositions.map(p=>distance(pos,p))):9999;
+      const eboPenaltyA=Math.max(0,EBO_MIN_DISTANCE-eboA)*9;
+      const eboPenaltyB=Math.max(0,EBO_MIN_DISTANCE-eboB)*9;
       // Strongly keep a repeated film away from its previous appearance. This
       // is deliberately much stronger than area or group affinity so repeats
       // are pushed to the far side of the world rather than clustering in view.
       const aPenalty=Math.max(0,72-ad)*5.5;
       const bPenalty=Math.max(0,72-bd)*5.5;
-      return (bd-Math.min(bPenalty,396)+Math.min(bgd,220)*.08)-(ad-Math.min(aPenalty,396)+Math.min(agd,220)*.08);
+      return (bd-Math.min(bPenalty,396)+Math.min(bgd,220)*.08-eboPenaltyB)-(ad-Math.min(aPenalty,396)+Math.min(agd,220)*.08-eboPenaltyA);
     });
     const project=pool[0];
     applyProjectToSlot(slot,project,sequence++);

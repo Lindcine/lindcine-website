@@ -1,0 +1,1 @@
+V50.30 – KTH Innovation poster replaced with the previously approved clean no-text frame. Both Spritfabriken films use the same EBO mark treatment. Mosaic placement adds a strong exclusion distance between the two EBO/Spritfabriken projects and their repeats. Priority list around Showreel remains unchanged.
