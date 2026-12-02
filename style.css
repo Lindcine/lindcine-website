@@ -77,7 +77,7 @@ button{font:inherit;color:inherit}
 /* Tile separators use an inset shadow; no texture overlays are applied. */
 
 /* v4: layers of block trees, stair-stepped info holes, hover dimming */
-:root{--T:2400svh;--R:112.8svh}
+:root{--T:2320svh;--R:112.8svh}
 .strip{width:var(--T)}
 .layer{display:flex;flex:0 0 var(--h);height:var(--h)}
 .mid{display:flex;flex:0 0 48svh;height:48svh;width:var(--T)}
@@ -674,3 +674,10 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile-media .brand-logo-overlay{position:absolute;z-index:4;left:50%;top:50%;width:auto;height:auto;max-width:76%;max-height:76%;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.32));}
 .tile-media .brand-logo-kth{width:auto;height:74%;max-width:72%;max-height:78%;filter:drop-shadow(0 1px 3px rgba(255,255,255,.55));}
 .tile-media .brand-logo-nykvarn{width:48%;height:auto;max-width:70%;max-height:52%;filter:drop-shadow(0 1px 3px rgba(0,0,0,.28));}
+
+/* V50.44 — decorative gap tiles are intentionally non-interactive: they keep
+   the mosaic rhythm without introducing a repeated project inside the viewport. */
+.tile.mosaic-spacer{cursor:default!important;pointer-events:none!important}
+.tile.mosaic-spacer .mosaic-spacer-media{
+  background:linear-gradient(137deg,rgba(49,57,61,.38),rgba(12,15,17,.22) 58%,rgba(62,53,43,.22));
+}

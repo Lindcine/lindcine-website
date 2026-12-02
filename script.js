@@ -28,7 +28,7 @@ const projects = [
   {id:"vimeo-894024734",title:"Airforestry",ratio:"16-9",platform:"vimeo",videoId:"894024734",video:"https://vimeo.com/894024734",image:"project06-poster.jpg"},
   {id:"picadeli",title:"Picadeli",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"picadeli-poster.png"},
   {id:"new05",title:"Project 05",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"https://img.youtube.com/vi/rEvU1r6oW34/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/rEvU1r6oW34/hqdefault.jpg"},
-  {id:"new06",title:"Project 06",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"https://img.youtube.com/vi/SRKoVi9C5b8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
+  {id:"new06",title:"Project 06",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"kth-srko-poster.jpg",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
   {id:"new07",title:"Project 07",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
   {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.png"},
   {id:"new09",title:"NICK’S",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"nicks-poster.png"},
@@ -142,7 +142,7 @@ function reelTile() {
    through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
+const T = 2320, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
 let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 // One complete ratio cycle mirrors the actual catalogue. This is shared by
@@ -302,7 +302,7 @@ function buildPlan() {
   const ratioContext = [];
   const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen, ratioContext);
   const plan = {top: [], bottom: [], mid: []};
-  const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .7 + rand()*.6), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
+  const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .92 + rand()*.16), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
   let x = 0, si = 0;
   for (const o of ["seg","reel","seg","about","seg","rightnow","seg","contact"]) {
     if (o === "seg") { const w = free * wts[si++] / ws; const blocks = mk(HM, w, .0005, c => genMid(c)); plan.mid.push({kind:"seg", w, blocks});
@@ -461,53 +461,66 @@ function assignRunProjects(run) {
     if (!candidates.length) throw new Error(`Not enough unique slots for ${project.title} (${project.ratio})`);
     candidates.sort((a,b)=>{
       const pa=position(a), pb=position(b);
-      const da=assigned.length?Math.min(...assigned.map(x=>distance(pa,x.pos))):0;
-      const db=assigned.length?Math.min(...assigned.map(x=>distance(pb,x.pos))):0;
-      const otherEbo = assigned.filter(x=>EBO_PAIR_IDS.has(x.project.id) && x.project.id!==project.id);
-      const eboA = otherEbo.length?Math.min(...otherEbo.map(x=>distance(pa,x.pos))):9999;
-      const eboB = otherEbo.length?Math.min(...otherEbo.map(x=>distance(pb,x.pos))):9999;
-      const eboPenaltyA = EBO_PAIR_IDS.has(project.id) ? Math.max(0,EBO_MIN_DISTANCE-eboA)*9 : 0;
-      const eboPenaltyB = EBO_PAIR_IDS.has(project.id) ? Math.max(0,EBO_MIN_DISTANCE-eboB)*9 : 0;
-      return (db+pb.area*.015-eboPenaltyB)-(da+pa.area*.015-eboPenaltyA);
+      // Fill the earliest available columns after the priority cluster around
+      // the reel. This makes the first spatial pass across the wall catalogue-
+      // complete; repeats are not allowed to start while unique films remain.
+      const eboA = assigned.filter(x=>EBO_PAIR_IDS.has(x.project.id) && x.project.id!==project.id);
+      const eboPenaltyA = EBO_PAIR_IDS.has(project.id) && eboA.length
+        ? Math.max(0,EBO_MIN_DISTANCE-Math.min(...eboA.map(x=>distance(pa,x.pos))))*9 : 0;
+      const eboB = assigned.filter(x=>EBO_PAIR_IDS.has(x.project.id) && x.project.id!==project.id);
+      const eboPenaltyB = EBO_PAIR_IDS.has(project.id) && eboB.length
+        ? Math.max(0,EBO_MIN_DISTANCE-Math.min(...eboB.map(x=>distance(pb,x.pos))))*9 : 0;
+      return (pa.x + eboPenaltyA - pa.area*.001) - (pb.x + eboPenaltyB - pb.area*.001);
     });
     const slot=candidates[0], pos=position(slot);
     applyProjectToSlot(slot,project,sequence++);
     unused.delete(slot); assigned.push({project,slot,pos}); projectPositions.set(project.id,[pos]);
   }
 
-  // Only after all unique films have a home do we reuse anything. Repeats are
-  // assigned to the slot farthest from the same film and its close visual pair.
-  const relatedGroups = {bts:"democracy",campaign:"democracy"};
+  // Reuse is permitted only after every unique source has been placed.
+  // A repeated film must be farther away than the complete visible viewport
+  // plus the widest tile, including the seamless end/start boundary.
+  const viewportWidthVh = (window.innerWidth / Math.max(1, window.innerHeight)) * 100;
+  const REPEAT_MIN_X_GAP = viewportWidthVh + HM * 2.35 + 8;
+  const cyclicXDistance = (a,b) => {
+    const dx = Math.abs(a.x-b.x);
+    return Math.min(dx, Math.max(0, T-dx));
+  };
+  const clearAsSpacer = slot => {
+    for (const attr of ["data-id","data-ratio","data-sequence","data-cycle","data-platform","data-video-id","data-video-url","data-note","data-note-type","aria-label","tabindex","role"]) slot.removeAttribute(attr);
+    slot.classList.add("mosaic-spacer");
+    slot.setAttribute("aria-hidden","true");
+    slot.innerHTML = '<div class="tile-media mosaic-spacer-media"></div>';
+  };
+  let repeated = 0, spacerCount = 0, minimumObservedGap = Infinity;
+  const lastUniqueX = Math.max(...assigned.map(x=>x.pos.x));
   for (const slot of [...unused]) {
+    const pos=position(slot);
+    // Do not place any repeat before the rightmost first-occurrence slot.
+    // This enforces a genuine left-to-right unique-first pass, not just an
+    // assignment-order promise hidden across the whole wall.
+    if (pos.x <= lastUniqueX) { clearAsSpacer(slot); spacerCount++; continue; }
     const pool=projects.filter(p=>p.ratio===slot.dataset.ratio);
     if (!pool.length) throw new Error(`No repeat pool for ${slot.dataset.ratio}`);
-    const pos=position(slot);
-    pool.sort((a,b)=>{
-      const apos=projectPositions.get(a.id)||[], bpos=projectPositions.get(b.id)||[];
-      const ad=apos.length?Math.min(...apos.map(p=>distance(pos,p))):9999;
-      const bd=bpos.length?Math.min(...bpos.map(p=>distance(pos,p))):9999;
-      const ag=Object.entries(relatedGroups).some(([id,g])=>id===a.id)?"democracy":null;
-      const bg=Object.entries(relatedGroups).some(([id,g])=>id===b.id)?"democracy":null;
-      const aGroup=ag?projects.filter(p=>relatedGroups[p.id]===ag).flatMap(p=>projectPositions.get(p.id)||[]):[];
-      const bGroup=bg?projects.filter(p=>relatedGroups[p.id]===bg).flatMap(p=>projectPositions.get(p.id)||[]):[];
-      const agd=aGroup.length?Math.min(...aGroup.map(p=>distance(pos,p))):9999;
-      const bgd=bGroup.length?Math.min(...bGroup.map(p=>distance(pos,p))):9999;
-      const eboPositions=projects.filter(p=>EBO_PAIR_IDS.has(p.id)).flatMap(p=>projectPositions.get(p.id)||[]);
-      const eboA=EBO_PAIR_IDS.has(a.id)&&eboPositions.length?Math.min(...eboPositions.map(p=>distance(pos,p))):9999;
-      const eboB=EBO_PAIR_IDS.has(b.id)&&eboPositions.length?Math.min(...eboPositions.map(p=>distance(pos,p))):9999;
-      const eboPenaltyA=Math.max(0,EBO_MIN_DISTANCE-eboA)*9;
-      const eboPenaltyB=Math.max(0,EBO_MIN_DISTANCE-eboB)*9;
-      // Strongly keep a repeated film away from its previous appearance. This
-      // is deliberately much stronger than area or group affinity so repeats
-      // are pushed to the far side of the world rather than clustering in view.
-      const aPenalty=Math.max(0,72-ad)*5.5;
-      const bPenalty=Math.max(0,72-bd)*5.5;
-      return (bd-Math.min(bPenalty,396)+Math.min(bgd,220)*.08-eboPenaltyB)-(ad-Math.min(aPenalty,396)+Math.min(agd,220)*.08-eboPenaltyA);
-    });
-    const project=pool[0];
+    const candidates=pool.map(project=>{
+      const existing=projectPositions.get(project.id)||[];
+      const gap=existing.length?Math.min(...existing.map(p=>cyclicXDistance(pos,p))):Infinity;
+      return {project,gap};
+    }).filter(x=>x.gap >= REPEAT_MIN_X_GAP).sort((a,b)=>b.gap-a.gap);
+    if (!candidates.length) {
+      // Preserve the organic tile geometry rather than violating the no-visible-duplicates rule.
+      clearAsSpacer(slot); spacerCount++; continue;
+    }
+    const {project,gap}=candidates[0];
     applyProjectToSlot(slot,project,sequence++);
     const list=projectPositions.get(project.id)||[]; list.push(pos); projectPositions.set(project.id,list);
+    repeated++; minimumObservedGap=Math.min(minimumObservedGap,gap);
   }
+  run.dataset.lastUniqueX=String(Math.round(lastUniqueX));
+  run.dataset.repeatCount=String(repeated);
+  run.dataset.spacerCount=String(spacerCount);
+  run.dataset.repeatMinGapVh=String(Math.round(REPEAT_MIN_X_GAP));
+  run.dataset.repeatObservedMinGapVh=String(Number.isFinite(minimumObservedGap)?Math.round(minimumObservedGap):0);
 
   const uniqueFirst=assigned.length===projects.length && new Set(assigned.map(x=>projectSourceKey(x.project))).size===projects.length;
   run.dataset.catalogueUnique=String(uniqueFirst);
@@ -602,7 +615,11 @@ const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRun
 function render() {
   validateProjectCatalogue();
   track.innerHTML = [0,1,2].map(renderRun).join("");
-  track.querySelectorAll(".world-run").forEach(assignRunProjects);
+  // Each seamless world copy uses the same audited assignment map. The repeat
+  // spacing check is cyclic, so no duplicate can appear across a copy boundary.
+  const assignmentSeed = seed;
+  track.querySelectorAll(".world-run").forEach(run => { seed = assignmentSeed; assignRunProjects(run); });
+  seed = assignmentSeed;
   for (const run of track.querySelectorAll(".world-run")) {
     const ordered = [...run.querySelectorAll('.tile[data-id]:not(.reel-tile)[data-sequence]')].sort((a,b)=>Number(a.dataset.sequence)-Number(b.dataset.sequence));
     const uniqueCount = new Set(ordered.slice(0, projects.length).map(node => {
