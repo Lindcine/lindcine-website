@@ -1,4 +1,4 @@
-/* LINDCINE v26 — organic edge-to-edge horizontal film wall.
+/* LINDCINE v51 — organic edge-to-edge horizontal film wall (loop-aware clip distribution).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -142,14 +142,21 @@ function reelTile() {
    through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const T = 2320, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
+const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
 let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 // One complete ratio cycle mirrors the actual catalogue. This is shared by
 // the whole first world, so all 34 projects can be placed once before a cycle
 // repeats, including all four square films (not just Höstprommis).
 const ratioPattern = (() => {
-  const base = projects.map(p => p.ratio).filter(r => TILE_RATIOS[r]);
+  let base = projects.map(p => p.ratio).filter(r => TILE_RATIOS[r]);
+  // There are only a few 1:1 films, so square tiles are made a little rarer
+  // than their share of the catalogue. That keeps the same square film from
+  // having to appear twice on one screen.
+  const SQUARE_SHARE = .6;
+  const squares = base.filter(r => r === "1").length;
+  let keepSquares = Math.max(2, Math.round(squares * SQUARE_SHARE));
+  base = base.filter(r => r !== "1" || keepSquares-- > 0);
   for (let attempt = 0; attempt < 2000; attempt++) {
     const a = base.slice();
     for (let i = a.length - 1; i > 0; i--) {
@@ -302,7 +309,7 @@ function buildPlan() {
   const ratioContext = [];
   const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen, ratioContext);
   const plan = {top: [], bottom: [], mid: []};
-  const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .92 + rand()*.16), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
+  const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .7 + rand()*.6), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
   let x = 0, si = 0;
   for (const o of ["seg","reel","seg","about","seg","rightnow","seg","contact"]) {
     if (o === "seg") { const w = free * wts[si++] / ws; const blocks = mk(HM, w, .0005, c => genMid(c)); plan.mid.push({kind:"seg", w, blocks});
@@ -407,150 +414,148 @@ function applyProjectToSlot(slot, project, sequence) {
   slot.classList.toggle("hostprommis-tile", project.id === "hostprommis");
   slot.innerHTML = fresh.innerHTML;
 }
-function assignRunProjects(run) {
-  const vh = Math.max(1, window.innerHeight / 100);
+/* ------------------------------------------------------------------
+   V51 — world-wide, loop-aware clip assignment
+
+   The wall is an endless loop of width T. Every film is placed once before
+   any film is reused, and copies of the same film are spread out around the
+   WHOLE loop (distance is measured around the loop, so the end of the wall
+   counts as being next to its beginning). The nine priority films are placed
+   first, in the tiles that are visible around the showreel when the page
+   loads. One assignment is made and then copied to all three runs, so the
+   endless-scroll jump is invisible.
+   ------------------------------------------------------------------ */
+const RELATED_GROUPS = {bts:"democracy", campaign:"democracy", wedding:"spritfabriken", "spritfabriken-boe-2":"spritfabriken"};
+const groupOf = id => RELATED_GROUPS[id] || id;
+const torusDx = (a, b) => { const d = Math.abs(a - b) % T; return Math.min(d, T - d); };
+
+function collectWorldSlots(run) {
   const runRect = run.getBoundingClientRect();
-  const allSlots = [...run.querySelectorAll('.tile[data-ratio]:not(.reel-tile)')];
-  const unused = new Set(allSlots);
-  const assigned = [];
-  const projectPositions = new Map();
-  let sequence = 0;
-  const reel = run.querySelector('.reel-tile');
-  const reelRect = reel?.getBoundingClientRect();
-  const reelCenter = reelRect ? {x:(reelRect.left-runRect.left+reelRect.width/2)/vh,y:(reelRect.top-runRect.top+reelRect.height/2)/vh} : {x:0,y:50};
-  const position = slot => tileCenter(slot, runRect, vh);
+  const unit = (runRect.width || 1) / T; // pixels per svh
+  const slots = [...run.querySelectorAll('.tile[data-ratio]:not(.reel-tile)')].map((node, i) => {
+    const r = node.getBoundingClientRect();
+    const cx = (r.left - runRect.left + r.width / 2) / unit;
+    return {node, i, ratio: node.dataset.ratio, x: ((cx % T) + T) % T, y: (r.top - runRect.top + r.height / 2) / unit,
+            area: (r.width * r.height) / (unit * unit), pinned: false, project: null};
+  });
+  const reel = run.querySelector('.reel-tile').getBoundingClientRect();
+  const reelX = ((((reel.left - runRect.left + reel.width / 2) / unit) % T) + T) % T;
+  return {slots, reelX};
+}
 
-  // First, give the requested priority films the largest available slots in
-  // the middle band, balancing area against proximity to the showreel.
-  const middleSlots = [...run.querySelectorAll('.mid .mseg .tile[data-ratio]:not(.reel-tile)')];
-  const chosenPriorityPositions = [];
-  const orderedPriorities = PRIORITY_PROJECT_ORDER.map(id => projects.find(p => p.id === id)).filter(Boolean);
-  for (const project of orderedPriorities) {
-    let candidates = [...unused].filter(slot => slot.dataset.ratio === project.ratio && middleSlots.includes(slot));
-    if (!candidates.length) candidates = [...unused].filter(slot => slot.dataset.ratio === project.ratio && slot.closest('.mid'));
-    if (!candidates.length) candidates = [...unused].filter(slot => slot.dataset.ratio === project.ratio);
-    if (!candidates.length) throw new Error(`No matching layout slot for priority project ${project.title} (${project.ratio})`);
-    candidates.sort((a,b) => {
-      const pa=position(a), pb=position(b);
-      const da=distance(pa,reelCenter), db=distance(pb,reelCenter);
-      const nearA=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pa,p)),Infinity);
-      const nearB=chosenPriorityPositions.reduce((m,p)=>Math.min(m,distance(pb,p)),Infinity);
-      // Proximity to the showreel is the primary objective; area is only a
-      // tie-breaker. Keep the priority group distributed around the reel.
-      const scoreA=pa.area*.28-da*2.35-(nearA<25?(25-nearA)*.42:0);
-      const scoreB=pb.area*.28-db*2.35-(nearB<25?(25-nearB)*.42:0);
-      return scoreB-scoreA;
-    });
-    const slot=candidates[0], pos=position(slot);
-    applyProjectToSlot(slot, project, sequence++);
-    unused.delete(slot); assigned.push({project,slot,pos}); chosenPriorityPositions.push(pos);
-    projectPositions.set(project.id,[pos]);
+// Step 1: the nine priority films take the best tiles around the showreel.
+// Returns how many of them ended up visible on the first screen.
+function placePriorityFilms(world) {
+  const {slots, reelX} = world;
+  slots.forEach(s => { s.pinned = false; s.project = null; });
+  const viewHalf = (window.innerWidth / (window.innerHeight / 100)) / 2;
+  const frontRadius = Math.max(viewHalf - 8, PANEL / 2 + 45);
+  const order = PRIORITY_PROJECT_ORDER.map(id => projects.find(p => p.id === id)).filter(Boolean);
+  let front = 0, maxDist = 0, quality = 0;
+  for (const [rankIndex, project] of order.entries()) {
+    const candidates = slots.filter(s => !s.pinned && s.ratio === project.ratio);
+    if (!candidates.length) return {front: -1, total: order.length, maxDist: Infinity, quality: Infinity, goodEnough: 0};
+    const score = s => { const dx = torusDx(s.x, reelX); return s.area / 900 - dx / 40 - (dx > frontRadius ? 3 : 0); };
+    candidates.sort((a, b) => score(b) - score(a));
+    const slot = candidates[0];
+    slot.pinned = true; slot.project = project;
+    const dx = torusDx(slot.x, reelX);
+    if (dx <= frontRadius) front++;
+    maxDist = Math.max(maxDist, dx);
+    quality += dx * (1 + (order.length - rankIndex) / order.length); // higher-ranked films count for more
+  }
+  return {front, total: order.length, maxDist, quality, goodEnough: Math.max(60, viewHalf * .78)};
+}
+
+// Step 2: give every other tile a film, then shuffle copies around the loop
+// until same-film (and closely related) tiles are as far apart as possible.
+function distributeRemainingFilms(world) {
+  const {slots} = world;
+  const N = slots.length;
+  const rank = id => { const i = PRIORITY_PROJECT_ORDER.indexOf(id); return i >= 0 ? i : SECONDARY_PRIORITY_IDS.has(id) ? 100 : 1000; };
+
+  for (const ratio of ratioKeys) {
+    const ratioSlots = slots.filter(s => s.ratio === ratio);
+    if (!ratioSlots.length) continue;
+    const pool = projectPools[ratio];
+    if (!pool.length) throw new Error(`No project supplied for tile ratio ${ratio}`);
+    // Every film in a ratio gets floor(slots/films) tiles. The remainder goes
+    // to the priority films first, so nothing is repeated more than necessary.
+    const base = Math.floor(ratioSlots.length / pool.length), extra = ratioSlots.length % pool.length;
+    const byPriority = pool.slice().sort((a, b) => rank(a.id) - rank(b.id) || rand() - .5);
+    const copies = [];
+    byPriority.forEach((p, i) => { for (let k = 0; k < base + (i < extra ? 1 : 0); k++) copies.push(p); });
+    ratioSlots.filter(s => s.pinned).forEach(s => { const at = copies.findIndex(p => p.id === s.project.id); if (at >= 0) copies.splice(at, 1); });
+    for (let i = copies.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [copies[i], copies[j]] = [copies[j], copies[i]]; }
+    ratioSlots.filter(s => !s.pinned).forEach(s => { s.project = copies.pop(); });
   }
 
-  // Place every remaining film exactly once before permitting any repeat.
-  // Farthest-point selection spreads these unique placements across the wall
-  // instead of creating dense little sub-grids beside the priority cluster.
-  const secondary = projects.filter(p => SECONDARY_PRIORITY_IDS.has(p.id));
-  const remainingProjects = projects.filter(p => !PRIORITY_PROJECT_IDS.has(p.id) && !SECONDARY_PRIORITY_IDS.has(p.id));
-  for (let i=remainingProjects.length-1;i>0;i--) { const j=Math.floor(rand()*(i+1)); [remainingProjects[i],remainingProjects[j]]=[remainingProjects[j],remainingProjects[i]]; }
-  remainingProjects.unshift(...secondary);
-  const EBO_PAIR_IDS = new Set(["wedding", "spritfabriken-boe-2"]);
-  const EBO_MIN_DISTANCE = 88; // keep the two Spritfabriken films well apart in the mosaic
-  for (const project of remainingProjects) {
-    const candidates=[...unused].filter(slot=>slot.dataset.ratio===project.ratio);
-    if (!candidates.length) throw new Error(`Not enough unique slots for ${project.title} (${project.ratio})`);
-    candidates.sort((a,b)=>{
-      const pa=position(a), pb=position(b);
-      // Fill the earliest available columns after the priority cluster around
-      // the reel. This makes the first spatial pass across the wall catalogue-
-      // complete; repeats are not allowed to start while unique films remain.
-      const eboA = assigned.filter(x=>EBO_PAIR_IDS.has(x.project.id) && x.project.id!==project.id);
-      const eboPenaltyA = EBO_PAIR_IDS.has(project.id) && eboA.length
-        ? Math.max(0,EBO_MIN_DISTANCE-Math.min(...eboA.map(x=>distance(pa,x.pos))))*9 : 0;
-      const eboB = assigned.filter(x=>EBO_PAIR_IDS.has(x.project.id) && x.project.id!==project.id);
-      const eboPenaltyB = EBO_PAIR_IDS.has(project.id) && eboB.length
-        ? Math.max(0,EBO_MIN_DISTANCE-Math.min(...eboB.map(x=>distance(pb,x.pos))))*9 : 0;
-      return (pa.x + eboPenaltyA - pa.area*.001) - (pb.x + eboPenaltyB - pb.area*.001);
-    });
-    const slot=candidates[0], pos=position(slot);
-    applyProjectToSlot(slot,project,sequence++);
-    unused.delete(slot); assigned.push({project,slot,pos}); projectPositions.set(project.id,[pos]);
-  }
-
-  // Reuse is permitted only after every unique source has been placed.
-  // A repeated film must be farther away than the complete visible viewport
-  // plus the widest tile, including the seamless end/start boundary.
-  const viewportWidthVh = (window.innerWidth / Math.max(1, window.innerHeight)) * 100;
-  const REPEAT_MIN_X_GAP = viewportWidthVh + HM * 2.35 + 8;
-  const cyclicXDistance = (a,b) => {
-    const dx = Math.abs(a.x-b.x);
-    return Math.min(dx, Math.max(0, T-dx));
-  };
-  const clearAsSpacer = slot => {
-    for (const attr of ["data-id","data-ratio","data-sequence","data-cycle","data-platform","data-video-id","data-video-url","data-note","data-note-type","aria-label","tabindex","role"]) slot.removeAttribute(attr);
-    slot.classList.add("mosaic-spacer");
-    slot.setAttribute("aria-hidden","true");
-    slot.innerHTML = '<div class="tile-media mosaic-spacer-media"></div>';
-  };
-  let repeated = 0, spacerCount = 0, minimumObservedGap = Infinity;
-  const lastUniqueX = Math.max(...assigned.map(x=>x.pos.x));
-  for (const slot of [...unused]) {
-    const pos=position(slot);
-    // Do not place any repeat before the rightmost first-occurrence slot.
-    // This enforces a genuine left-to-right unique-first pass, not just an
-    // assignment-order promise hidden across the whole wall.
-    if (pos.x <= lastUniqueX) { clearAsSpacer(slot); spacerCount++; continue; }
-    const pool=projects.filter(p=>p.ratio===slot.dataset.ratio);
-    if (!pool.length) throw new Error(`No repeat pool for ${slot.dataset.ratio}`);
-    const candidates=pool.map(project=>{
-      const existing=projectPositions.get(project.id)||[];
-      const gap=existing.length?Math.min(...existing.map(p=>cyclicXDistance(pos,p))):Infinity;
-      return {project,gap};
-    }).filter(x=>x.gap >= REPEAT_MIN_X_GAP).sort((a,b)=>b.gap-a.gap);
-    if (!candidates.length) {
-      // Preserve the organic tile geometry rather than violating the no-visible-duplicates rule.
-      clearAsSpacer(slot); spacerCount++; continue;
+  // Distances around the loop (a little weight on vertical offset).
+  const D = slots.map(a => Float32Array.from(slots, b => torusDx(a.x, b.x) + Math.abs(a.y - b.y) * .15));
+  const groupSlots = new Map();
+  const addTo = (g, i) => { if (!groupSlots.has(g)) groupSlots.set(g, new Set()); groupSlots.get(g).add(i); };
+  slots.forEach((s, i) => addTo(groupOf(s.project.id), i));
+  const target = new Map();
+  groupSlots.forEach((set, g) => target.set(g, .92 * T / set.size)); // ideal spacing: evenly spread around the loop
+  const NEAR = Math.max(190, window.innerWidth / (window.innerHeight / 100) + 12);
+  const weight = (a, b) => a === b ? 1 : groupOf(a) === groupOf(b) ? .55 : 0;
+  const cost = (i, project) => {
+    const g = groupOf(project.id), dt = target.get(g); let c = 0;
+    for (const j of groupSlots.get(g)) {
+      if (j === i) continue;
+      const w = weight(project.id, slots[j].project.id);
+      if (w) {
+        const d = D[i][j];
+        if (d < dt) { const k = 1 - d / dt; c += w * k * k; }
+        if (d < NEAR) { const k = 1 - d / NEAR; c += w * 2.5 * k * k; } // never within one screen of each other
+      }
     }
-    const {project,gap}=candidates[0];
-    applyProjectToSlot(slot,project,sequence++);
-    const list=projectPositions.get(project.id)||[]; list.push(pos); projectPositions.set(project.id,list);
-    repeated++; minimumObservedGap=Math.min(minimumObservedGap,gap);
+    return c;
+  };
+  const movable = slots.filter(s => !s.pinned);
+  const byRatio = Object.fromEntries(ratioKeys.map(r => [r, movable.filter(s => s.ratio === r)]));
+  const iterations = 120000;
+  for (let it = 0; it < iterations; it++) {
+    const temp = .25 * Math.pow(.004 / .25, it / iterations);
+    const a = movable[Math.floor(rand() * movable.length)];
+    const group = byRatio[a.ratio];
+    if (group.length < 2) continue;
+    const b = group[Math.floor(rand() * group.length)];
+    if (a === b || a.project.id === b.project.id) continue;
+    const before = cost(a.i, a.project) + cost(b.i, b.project);
+    const pa = a.project, pb = b.project;
+    groupSlots.get(groupOf(pa.id)).delete(a.i); groupSlots.get(groupOf(pb.id)).delete(b.i);
+    a.project = pb; b.project = pa;
+    addTo(groupOf(pb.id), a.i); addTo(groupOf(pa.id), b.i);
+    const after = cost(a.i, a.project) + cost(b.i, b.project);
+    if (after > before && rand() >= Math.exp((before - after) / temp)) {
+      groupSlots.get(groupOf(pb.id)).delete(a.i); groupSlots.get(groupOf(pa.id)).delete(b.i);
+      a.project = pa; b.project = pb;
+      addTo(groupOf(pa.id), a.i); addTo(groupOf(pb.id), b.i);
+    }
   }
-  run.dataset.lastUniqueX=String(Math.round(lastUniqueX));
-  run.dataset.repeatCount=String(repeated);
-  run.dataset.spacerCount=String(spacerCount);
-  run.dataset.repeatMinGapVh=String(Math.round(REPEAT_MIN_X_GAP));
-  run.dataset.repeatObservedMinGapVh=String(Number.isFinite(minimumObservedGap)?Math.round(minimumObservedGap):0);
+}
 
-  const uniqueFirst=assigned.length===projects.length && new Set(assigned.map(x=>projectSourceKey(x.project))).size===projects.length;
-  run.dataset.catalogueUnique=String(uniqueFirst);
-  run.dataset.uniqueCount=String(new Set(assigned.map(x=>projectSourceKey(x.project))).size);
-  run.dataset.priorityPlaced=String(orderedPriorities.length);
-  if (!uniqueFirst) console.error("LINDCINE per-world unique placement audit failed", run.dataset);
+function commitWorldAssignment(world) {
+  world.slots.forEach(s => applyProjectToSlot(s.node, s.project, s.i));
+  return world.slots.map(s => s.project.id);
+}
+function applyAssignmentToRun(run, ids) {
+  const slots = [...run.querySelectorAll('.tile[data-ratio]:not(.reel-tile)')];
+  if (slots.length !== ids.length) throw new Error(`Run layout mismatch: ${slots.length} tiles, ${ids.length} assignments`);
+  slots.forEach((node, i) => applyProjectToSlot(node, projects.find(p => p.id === ids[i]), i));
 }
 const tone = () => `--t:${Math.floor(rand() * 6)};`;
 function nodeHTML(n, parent) { // tile geometry follows the layout ratio, artwork may come from any project
   const flex = parent === "col" ? 1 / rho(n) : rho(n);
   if (n.leaf) {
-    const project = pickProject(n.leaf);
-    if (project.id === "hostprommis") {
-      const squarePlacement = parent === "col"
-        ? `${tone()}flex:0 0 auto;width:100%;height:auto;aspect-ratio:1/1`
-        : `${tone()}flex:0 0 auto;width:auto;height:100%;aspect-ratio:1/1`;
-      return tile(project, "wall-tile", false, squarePlacement, "1");
-    }
-    return tile(project, "wall-tile", false, `${tone()}flex:${(flex*1000).toFixed(3)} 1 0`, n.leaf);
+    // Geometry only: the film itself is assigned afterwards (see assignment code).
+    return tile({id:"__slot", ratio:n.leaf}, "wall-tile", false, `${tone()}flex:${(flex*1000).toFixed(3)} 1 0`, n.leaf);
   }
   const dir = n.h ? "row" : "col";
   return `<div class="cx ${dir}" style="flex:${(flex*1000).toFixed(3)} 1 0">${(n.h || n.v).map(c => nodeHTML(c, dir)).join("")}</div>`;
 }
-const exact = list => list.map(k => {
-  const project = pickProject(k);
-  const placement = project.id === "hostprommis"
-    ? `${tone()}flex:0 0 var(--h);width:var(--h);height:100%;aspect-ratio:1/1`
-    : `${tone()}flex:0 0 calc(var(--h) * ${TILE_RATIOS[k]})`;
-  return tile(project, "wall-tile", false, placement, k);
-}).join("");
+const exact = list => list.map(k => tile({id:"__slot", ratio:k}, "wall-tile", false, `${tone()}flex:0 0 calc(var(--h) * ${TILE_RATIOS[k]})`, k)).join("");
 const layerHTML = (blocks, H, shift) => `<div class="layer strip" style="--h:${H}svh;transform:translateX(-${shift}svh)">${blocks.map(b => nodeHTML(b, "layer")).join("")}</div>`;
   const configs = {
     about: {
@@ -597,7 +602,7 @@ function segHTML(s) {
 // Geometry is shared for a seamless loop, but each repeated world run gets
 // its own project assignment. This prevents identical thumbnail patterns at
 // the loop seam and gives the visible viewport a much larger unique pool.
-const plan = buildPlan();
+let plan = buildPlan();
 function buildRunHTML() {
   // Assign the priority catalogue first to the middle band around the showreel.
   // Skin — Short Film leads the 2.35:1 priority pool so its first placement is
@@ -614,19 +619,32 @@ const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRun
 
 function render() {
   validateProjectCatalogue();
-  track.innerHTML = [0,1,2].map(renderRun).join("");
-  // Each seamless world copy uses the same audited assignment map. The repeat
-  // spacing check is cyclic, so no duplicate can appear across a copy boundary.
-  const assignmentSeed = seed;
-  track.querySelectorAll(".world-run").forEach(run => { seed = assignmentSeed; assignRunProjects(run); });
-  seed = assignmentSeed;
-  for (const run of track.querySelectorAll(".world-run")) {
-    const ordered = [...run.querySelectorAll('.tile[data-id]:not(.reel-tile)[data-sequence]')].sort((a,b)=>Number(a.dataset.sequence)-Number(b.dataset.sequence));
-    const uniqueCount = new Set(ordered.slice(0, projects.length).map(node => {
-      const p=projects.find(item=>item.id===node.dataset.id); return p ? projectSourceKey(p) : node.dataset.id;
-    })).size;
-    console.info("LINDCINE per-world catalogue audit:", {copy:run.dataset.copy,catalogue:projects.length,uniqueFilmsPlaced:run.dataset.uniqueCount,priorityPlaced:run.dataset.priorityPlaced,firstDomWindowUnique:uniqueCount});
+  // Find a layout where all priority films fit around the showreel on the
+  // first screen (needs a couple of 2.35:1 tiles and a square tile in view).
+  let world = null, best = null;
+  for (let attempt = 0; attempt < 24; attempt++) {
+    track.innerHTML = renderRun(1);
+    world = collectWorldSlots(track.firstElementChild);
+    const result = placePriorityFilms(world);
+    if (!best || result.quality < best.quality) best = {quality: result.quality, plan};
+    if (result.front === result.total && result.maxDist <= result.goodEnough) { best = null; break; }
+    plan = buildPlan();
   }
+  if (best) { // no perfect layout found: use the best one
+    plan = best.plan;
+    track.innerHTML = renderRun(1);
+    world = collectWorldSlots(track.firstElementChild);
+    placePriorityFilms(world);
+  }
+  distributeRemainingFilms(world);
+  const ids = commitWorldAssignment(world);
+  // Identical copies before and after: the endless-scroll jump is invisible.
+  track.insertAdjacentHTML("afterbegin", renderRun(0));
+  track.insertAdjacentHTML("beforeend", renderRun(2));
+  track.querySelectorAll('.world-run[data-copy="0"], .world-run[data-copy="2"]').forEach(run => applyAssignmentToRun(run, ids));
+  const counts = {};
+  ids.forEach(id => counts[id] = (counts[id] || 0) + 1);
+  console.info("LINDCINE wall:", {tiles: ids.length, films: Object.keys(counts).length, copiesPerFilm: [Math.min(...Object.values(counts)), Math.max(...Object.values(counts))]});
 }
 
 function setWallGradientPositions() {
