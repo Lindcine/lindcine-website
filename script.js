@@ -1,4 +1,4 @@
-/* LINDCINE v52 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, seam/cluster-scored layouts).
+/* LINDCINE v53 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, seam/cluster-scored layouts).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -18,7 +18,7 @@ const projects = [
   {id:"campaign",title:"Demokrativerkstaden",ratio:"16-9",platform:"youtube",videoId:"voEMRubg3p8",video:"https://www.youtube.com/watch?v=voEMRubg3p8",image:"https://img.youtube.com/vi/voEMRubg3p8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/voEMRubg3p8/hqdefault.jpg",note:"Democracy is something we do together.",noteType:"PARTICIPATION"},
   {id:"events",title:"Uppdrag Ledamot",ratio:"16-9",platform:"youtube",videoId:"g80oZRFmm_E",video:"https://www.youtube.com/watch?v=g80oZRFmm_E",image:"https://img.youtube.com/vi/g80oZRFmm_E/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/g80oZRFmm_E/hqdefault.jpg",note:"A closer look at the work behind the role.",noteType:"BEHIND THE ROLE"},
   {id:"chasing",title:"Väddö Gårdsmejeri",ratio:"2-35",platform:"youtube",videoId:"uZfV9U9B7TA",video:"https://www.youtube.com/watch?v=uZfV9U9B7TA",image:"vaddo-poster.png",note:"A place, a rhythm, a little breathing room.",noteType:"A SMALL OBSERVATION"},
-  {id:"music",title:"KTH, Innovation",ratio:"16-9",platform:"youtube",videoId:"wR9AfemNIOM",video:"https://www.youtube.com/watch?v=wR9AfemNIOM",image:"kth-innovation-poster.jpg",fallbackImage:"https://img.youtube.com/vi/wR9AfemNIOM/hqdefault.jpg",note:"Curiosity turning into possibility.",noteType:"A STARTING POINT"},
+  {id:"music",title:"KTH, Innovation",ratio:"16-9",platform:"youtube",videoId:"wR9AfemNIOM",video:"https://www.youtube.com/watch?v=wR9AfemNIOM",image:"https://img.youtube.com/vi/wR9AfemNIOM/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/wR9AfemNIOM/hqdefault.jpg",note:"Curiosity turning into possibility.",noteType:"A STARTING POINT"},
   {id:"docfilm",title:"Skin — Short Film",ratio:"2-35",platform:"vimeo",videoId:"239191351",video:"https://vimeo.com/239191351",image:"https://vumbnail.com/239191351.jpg",note:"A story told in gestures and atmosphere.",noteType:"SHORT FILM"},
   {id:"new01",title:"Tele2",ratio:"16-9",platform:"youtube",videoId:"97A397zoDRQ",video:"https://www.youtube.com/watch?v=97A397zoDRQ",image:"tele2-project01-poster.png"},
 
@@ -484,7 +484,13 @@ function applyProjectToSlot(slot, project, sequence) {
    loads. One assignment is made and then copied to all three runs, so the
    endless-scroll jump is invisible.
    ------------------------------------------------------------------ */
-const RELATED_GROUPS = {bts:"democracy", campaign:"democracy", wedding:"spritfabriken", "spritfabriken-boe-2":"spritfabriken"};
+const RELATED_GROUPS = {
+  bts:"democracy", campaign:"democracy", events:"democracy",          // Riksdag / democracy films
+  wedding:"spritfabriken", "spritfabriken-boe-2":"spritfabriken",     // same EBO logo
+  new01:"tele2", "vimeo-894024734":"tele2",                           // both Tele2-branded thumbnails
+  light:"kth", music:"kth", new06:"kth",                              // KTH films
+  commercial:"music-video", "ll-fest":"music-video"                   // concert / stage footage
+};
 const groupOf = id => RELATED_GROUPS[id] || id;
 const torusDx = (a, b) => { const d = Math.abs(a - b) % T; return Math.min(d, T - d); };
 
@@ -556,7 +562,7 @@ function distributeRemainingFilms(world) {
   slots.forEach((s, i) => addTo(groupOf(s.project.id), i));
   const target = new Map();
   groupSlots.forEach((set, g) => target.set(g, .92 * T / set.size)); // ideal spacing: evenly spread around the loop
-  const NEAR = Math.max(190, window.innerWidth / (window.innerHeight / 100) + 12);
+  const NEAR = Math.max(250, (window.innerWidth / (window.innerHeight / 100)) * 1.15);
   const weight = (a, b) => a === b ? 1 : groupOf(a) === groupOf(b) ? .55 : 0;
   const cost = (i, project) => {
     const g = groupOf(project.id), dt = target.get(g); let c = 0;
@@ -1282,11 +1288,33 @@ document.querySelectorAll("[data-go]").forEach(button => {
   });
 });
 
+function updateNavState() {
+  const middle = middleRun();
+  if (!middle || !cycleWidth) return;
+  const vpLeft = viewport.getBoundingClientRect().left;
+  let current = "", bestDistance = Infinity;
+  for (const name of ["showreel", "about", "rightnow", "contact"]) {
+    const node = middle.querySelector(name === "showreel" ? ".reel-tile" : `[data-anchor="${name}"]`);
+    if (!node) continue;
+    const r = node.getBoundingClientRect();
+    const d = Math.abs((r.left + r.width / 2) - (vpLeft + viewport.clientWidth / 2));
+    if (d < bestDistance) { bestDistance = d; current = name; }
+  }
+  document.querySelectorAll(".main-nav button").forEach(b => {
+    if (b.dataset.go === current && bestDistance < viewport.clientWidth * .4) b.setAttribute("aria-current", "true");
+    else b.removeAttribute("aria-current");
+  });
+}
+let navFrame = 0;
+const queueNavState = () => { if (!navFrame) navFrame = requestAnimationFrame(() => { navFrame = 0; updateNavState(); }); };
+viewport.addEventListener("scroll", queueNavState, {passive:true});
+
 render();
 bindTiles();
 requestAnimationFrame(() => {
   measure();
   setWallGradientPositions();
+  updateNavState();
 });
 window.addEventListener("resize", () => requestAnimationFrame(() => {
   measure();
