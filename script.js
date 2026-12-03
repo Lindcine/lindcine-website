@@ -1,4 +1,4 @@
-/* LINDCINE v53 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, seam/cluster-scored layouts).
+/* LINDCINE v54 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, sliding nav ring).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -27,12 +27,12 @@ const projects = [
   {id:"vimeo-905568898",title:"Unibet",ratio:"16-9",platform:"vimeo",videoId:"905568898",video:"https://vimeo.com/905568898",image:"unibet-poster.png"},
   {id:"vimeo-894024734",title:"Airforestry",ratio:"16-9",platform:"vimeo",videoId:"894024734",video:"https://vimeo.com/894024734",image:"project06-poster.jpg"},
   {id:"picadeli",title:"Picadeli",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"picadeli-poster.png"},
-  {id:"new05",title:"Project 05",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"https://img.youtube.com/vi/rEvU1r6oW34/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/rEvU1r6oW34/hqdefault.jpg"},
+  {id:"new05",title:"Adelis Equity",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"adelis-puuilo-poster.png"},
   {id:"new06",title:"Project 06",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"kth-srko-poster.jpg",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
   {id:"new07",title:"Project 07",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
   {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.png"},
   {id:"new09",title:"NICK’S",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"nicks-poster.png"},
-  {id:"new10",title:"Adelis / Puuilo",ratio:"16-9",platform:"youtube",videoId:"lcQXgpyjHrw",video:"https://www.youtube.com/watch?v=lcQXgpyjHrw",image:"adelis-puuilo-poster.png"},
+  {id:"new10",title:"Happy Socks",ratio:"16-9",platform:"youtube",videoId:"lcQXgpyjHrw",video:"https://www.youtube.com/watch?v=lcQXgpyjHrw",image:"https://img.youtube.com/vi/lcQXgpyjHrw/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/lcQXgpyjHrw/hqdefault.jpg"},
   {id:"new11",title:"Project 11",ratio:"2-35",platform:"youtube",videoId:"hHhT0DtJwB4",video:"https://www.youtube.com/watch?v=hHhT0DtJwB4",image:"https://img.youtube.com/vi/hHhT0DtJwB4/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/hHhT0DtJwB4/hqdefault.jpg"},
   {id:"ll-fest",title:"LL Fest",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",image:"LL_Fest-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",previewPoster:"LL_Fest-poster.jpg"},
   {id:"salen-insta",title:"Sälen",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.jpg"},
@@ -391,13 +391,32 @@ function scorePlan(p) {
   const hero = R.filter(r => !r.fixed && (r.x1 - r.x0) * (r.y1 - r.y0) > 1700).length;
   return Math.max(0, v - 46) * 5 + Math.max(0, h - 55) * .9 + Math.max(0, cluster - 6) * 6 + small.length * .25 - Math.min(hero, 14) * .6;
 }
-function buildPlanPool(candidates = 28, keep = 8) {
+function frontRadiusNow() {
+  const viewHalf = (window.innerWidth / (window.innerHeight / 100)) / 2;
+  return Math.max(viewHalf - 10, PANEL / 2 + 22);
+}
+// Can the nine priority films all get a tile of the right shape on the first screen around the showreel?
+function frontFeasible(p) {
+  const R = planRects(p), reel = R.find(r => r.fixed), rx = (reel.x0 + reel.x1) / 2, radius = frontRadiusNow();
+  const need = {"16-9": 0, "2-35": 0, "1": 0};
+  PRIORITY_PROJECT_ORDER.forEach(id => { const pr = projects.find(q => q.id === id); if (pr) need[pr.ratio]++; });
+  const have = {"16-9": 0, "2-35": 0, "1": 0};
+  R.filter(r => !r.fixed).forEach(r => {
+    const c = (r.x0 + r.x1) / 2, d = Math.min(Math.abs(c - rx) % T, T - Math.abs(c - rx) % T);
+    if (d > radius) return;
+    const ratio = (r.x1 - r.x0) / (r.y1 - r.y0);
+    have[ratio < 1.4 ? "1" : ratio < 2.05 ? "16-9" : "2-35"]++;
+  });
+  return Object.keys(need).every(k => have[k] >= need[k] + (k === "16-9" ? 2 : 0));
+}
+function buildPlanPool(candidates = 44, keep = 16) {
   // Several candidate layouts are generated and ranked: fewest long seams and
-  // least clustering of small tiles first. The best few are kept as a pool,
-  // because the priority films need a layout with suitable tiles around the showreel.
+  // least clustering of small tiles first. Only layouts that leave room for the
+  // priority films around the showreel are kept (the best few form a pool).
   const list = [];
-  for (let k = 0; k < candidates; k++) { const cand = buildPlanOnce(); list.push({cand, score: scorePlan(cand)}); }
-  return list.sort((p, q) => p.score - q.score).slice(0, keep).map(e => e.cand);
+  for (let k = 0; k < candidates; k++) { const cand = buildPlanOnce(); list.push({cand, score: scorePlan(cand), ok: frontFeasible(cand)}); }
+  list.sort((p, q) => (q.ok - p.ok) || (p.score - q.score));
+  return list.slice(0, keep).map(e => e.cand);
 }
 //--pure-end
 // Tiles retain their exact declared ratio. The ratio cycle follows the complete catalogue.
@@ -494,6 +513,8 @@ const RELATED_GROUPS = {
 const groupOf = id => RELATED_GROUPS[id] || id;
 const torusDx = (a, b) => { const d = Math.abs(a - b) % T; return Math.min(d, T - d); };
 
+// Tiles with more than this area (svh²) are the big "hero" tiles that come back now and then.
+const HERO_AREA = 1900;
 function collectWorldSlots(run) {
   const runRect = run.getBoundingClientRect();
   const unit = (runRect.width || 1) / T; // pixels per svh
@@ -501,7 +522,7 @@ function collectWorldSlots(run) {
     const r = node.getBoundingClientRect();
     const cx = (r.left - runRect.left + r.width / 2) / unit;
     return {node, i, ratio: node.dataset.ratio, x: ((cx % T) + T) % T, y: (r.top - runRect.top + r.height / 2) / unit,
-            area: (r.width * r.height) / (unit * unit), pinned: false, project: null};
+            area: (r.width * r.height) / (unit * unit), pinned: false, project: null, hero: (r.width * r.height) / (unit * unit) > HERO_AREA, heroLocked: false};
   });
   const reel = run.querySelector('.reel-tile').getBoundingClientRect();
   const reelX = ((((reel.left - runRect.left + reel.width / 2) / unit) % T) + T) % T;
@@ -512,15 +533,15 @@ function collectWorldSlots(run) {
 // Returns how many of them ended up visible on the first screen.
 function placePriorityFilms(world) {
   const {slots, reelX} = world;
-  slots.forEach(s => { s.pinned = false; s.project = null; });
+  slots.forEach(s => { s.pinned = false; s.project = null; s.heroLocked = false; });
   const viewHalf = (window.innerWidth / (window.innerHeight / 100)) / 2;
-  const frontRadius = Math.max(viewHalf - 8, PANEL / 2 + 45);
+  const frontRadius = Math.max(viewHalf - 10, PANEL / 2 + 22);
   const order = PRIORITY_PROJECT_ORDER.map(id => projects.find(p => p.id === id)).filter(Boolean);
   let front = 0, maxDist = 0, quality = 0;
   for (const [rankIndex, project] of order.entries()) {
     const candidates = slots.filter(s => !s.pinned && s.ratio === project.ratio);
     if (!candidates.length) return {front: -1, total: order.length, maxDist: Infinity, quality: Infinity, goodEnough: 0};
-    const score = s => { const dx = torusDx(s.x, reelX); return s.area / 900 - dx / 40 - (dx > frontRadius ? 3 : 0); };
+    const score = s => { const dx = torusDx(s.x, reelX); return Math.min(s.area, 2400) / 900 - dx / 40 - (dx > frontRadius ? 3 : 0); };
     candidates.sort((a, b) => score(b) - score(a));
     const slot = candidates[0];
     slot.pinned = true; slot.project = project;
@@ -551,8 +572,20 @@ function distributeRemainingFilms(world) {
     const copies = [];
     byPriority.forEach((p, i) => { for (let k = 0; k < base + (i < extra ? 1 : 0); k++) copies.push(p); });
     ratioSlots.filter(s => s.pinned).forEach(s => { const at = copies.findIndex(p => p.id === s.project.id); if (at >= 0) copies.splice(at, 1); });
+    // The big hero tiles are reserved for the priority films, shared out as evenly as possible.
+    const heroUse = new Map();
+    ratioSlots.filter(s => s.pinned && s.hero).forEach(s => heroUse.set(s.project.id, (heroUse.get(s.project.id) || 0) + 1));
+    for (const slot of ratioSlots.filter(s => !s.pinned && s.hero)) {
+      const options = copies.filter(p => PRIORITY_PROJECT_IDS.has(p.id));
+      if (!options.length) break;
+      options.sort((a, b) => (heroUse.get(a.id) || 0) - (heroUse.get(b.id) || 0) || rank(a.id) - rank(b.id));
+      const pick = options[0];
+      copies.splice(copies.indexOf(pick), 1);
+      slot.project = pick; slot.heroLocked = true;
+      heroUse.set(pick.id, (heroUse.get(pick.id) || 0) + 1);
+    }
     for (let i = copies.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [copies[i], copies[j]] = [copies[j], copies[i]]; }
-    ratioSlots.filter(s => !s.pinned).forEach(s => { s.project = copies.pop(); });
+    ratioSlots.filter(s => !s.pinned && !s.heroLocked).forEach(s => { s.project = copies.pop(); });
   }
 
   // Distances around the loop (a little weight on vertical offset).
@@ -578,12 +611,15 @@ function distributeRemainingFilms(world) {
     return c;
   };
   const movable = slots.filter(s => !s.pinned);
-  const byRatio = Object.fromEntries(ratioKeys.map(r => [r, movable.filter(s => s.ratio === r)]));
+  // Swaps only happen inside a class, so hero tiles keep priority films and ratios never mix.
+  const classKey = s => `${s.ratio}|${s.heroLocked ? "H" : "N"}`;
+  const byClass = new Map();
+  movable.forEach(s => { const k = classKey(s); if (!byClass.has(k)) byClass.set(k, []); byClass.get(k).push(s); });
   const iterations = 120000;
   for (let it = 0; it < iterations; it++) {
     const temp = .25 * Math.pow(.004 / .25, it / iterations);
     const a = movable[Math.floor(rand() * movable.length)];
-    const group = byRatio[a.ratio];
+    const group = byClass.get(classKey(a));
     if (group.length < 2) continue;
     const b = group[Math.floor(rand() * group.length)];
     if (a === b || a.project.id === b.project.id) continue;
@@ -692,7 +728,7 @@ function render() {
     track.innerHTML = renderRun(1);
     world = collectWorldSlots(track.firstElementChild);
     const result = placePriorityFilms(world);
-    if (!best || result.quality < best.quality) best = {quality: result.quality, plan};
+    if (!best || result.front > best.front || (result.front === best.front && result.quality < best.quality)) best = {front: result.front, quality: result.quality, plan};
     if (result.front === result.total && result.maxDist <= result.goodEnough) { best = null; break; }
     plan = planPool[(attempt + 1) % planPool.length];
   }
@@ -1222,16 +1258,20 @@ function scrollToX(value, navigationFlight = false) {
   if (!animationFrame) animationFrame = requestAnimationFrame(animate);
 }
 
+function nearestNode(selector) { // the copy of a section that is closest to where you are now
+  const centre = viewport.getBoundingClientRect().left + viewport.clientWidth / 2;
+  const distance = n => { const r = n.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - centre); };
+  return [...track.querySelectorAll(selector)].sort((p, q) => distance(p) - distance(q))[0];
+}
 function goToAnchor(name) {
-  const node = middleRun()?.querySelector(`[data-anchor="${name}"]`);
+  const node = nearestNode(`[data-anchor="${name}"]`);
   if (!node) return;
   const rect = node.getBoundingClientRect();
-  const center = rect.left + rect.width / 2;
-  scrollToX(viewport.scrollLeft + center - viewport.clientWidth / 2, true);
+  scrollToX(viewport.scrollLeft + rect.left + rect.width / 2 - viewport.clientWidth / 2, true);
 }
 
 function goToReel() {
-  const node = middleRun()?.querySelector(".reel-tile");
+  const node = nearestNode(".reel-tile");
   if (!node) return;
   const rect = node.getBoundingClientRect();
   scrollToX(viewport.scrollLeft + rect.left + rect.width / 2 - viewport.clientWidth / 2, true);
@@ -1288,21 +1328,39 @@ document.querySelectorAll("[data-go]").forEach(button => {
   });
 });
 
-function updateNavState() {
+// A gold ring that slides between the four buttons in step with the position on the wall.
+const navEl = document.querySelector(".main-nav");
+const navRing = document.createElement("span");
+navRing.className = "nav-ring";
+navRing.setAttribute("aria-hidden", "true");
+navEl.prepend(navRing);
+const NAV_ORDER = ["showreel", "about", "rightnow", "contact"];
+let anchorX = {}, navBoxes = {};
+function measureNav() {
   const middle = middleRun();
-  if (!middle || !cycleWidth) return;
-  const vpLeft = viewport.getBoundingClientRect().left;
-  let current = "", bestDistance = Infinity;
-  for (const name of ["showreel", "about", "rightnow", "contact"]) {
+  if (!middle) return;
+  const mr = middle.getBoundingClientRect();
+  for (const name of NAV_ORDER) {
     const node = middle.querySelector(name === "showreel" ? ".reel-tile" : `[data-anchor="${name}"]`);
-    if (!node) continue;
-    const r = node.getBoundingClientRect();
-    const d = Math.abs((r.left + r.width / 2) - (vpLeft + viewport.clientWidth / 2));
-    if (d < bestDistance) { bestDistance = d; current = name; }
+    if (node) { const r = node.getBoundingClientRect(); anchorX[name] = r.left - mr.left + r.width / 2; }
   }
-  document.querySelectorAll(".main-nav button").forEach(b => {
-    if (b.dataset.go === current && bestDistance < viewport.clientWidth * .4) b.setAttribute("aria-current", "true");
-    else b.removeAttribute("aria-current");
+  navEl.querySelectorAll("button[data-go]").forEach(b => { navBoxes[b.dataset.go] = {left: b.offsetLeft, width: b.offsetWidth}; });
+}
+function updateNavState() {
+  if (!cycleWidth || NAV_ORDER.some(n => anchorX[n] === undefined || !navBoxes[n])) return;
+  const c = ((viewport.scrollLeft + viewport.clientWidth / 2 - cycleWidth) % cycleWidth + cycleWidth) % cycleWidth;
+  const first = anchorX[NAV_ORDER[0]], cc = c < first ? c + cycleWidth : c;
+  let i = 0;
+  for (let k = 0; k < NAV_ORDER.length; k++) if (cc >= anchorX[NAV_ORDER[k]]) i = k;
+  const j = (i + 1) % NAV_ORDER.length;
+  const a = anchorX[NAV_ORDER[i]], b = j === 0 ? anchorX[NAV_ORDER[0]] + cycleWidth : anchorX[NAV_ORDER[j]];
+  const t = Math.max(0, Math.min(1, (cc - a) / (b - a || 1)));
+  const A = navBoxes[NAV_ORDER[i]], B = navBoxes[NAV_ORDER[j]];
+  navRing.style.width = `${A.width + (B.width - A.width) * t}px`;
+  navRing.style.transform = `translateX(${A.left + (B.left - A.left) * t}px)`;
+  const nearest = NAV_ORDER[t < .5 ? i : j];
+  navEl.querySelectorAll("button[data-go]").forEach(btn => {
+    if (btn.dataset.go === nearest) btn.setAttribute("aria-current", "true"); else btn.removeAttribute("aria-current");
   });
 }
 let navFrame = 0;
@@ -1313,12 +1371,16 @@ render();
 bindTiles();
 requestAnimationFrame(() => {
   measure();
+  measureNav();
   setWallGradientPositions();
   updateNavState();
 });
+if (document.fonts?.ready) document.fonts.ready.then(() => { measureNav(); updateNavState(); });
 window.addEventListener("resize", () => requestAnimationFrame(() => {
   measure();
+  measureNav();
   setWallGradientPositions();
+  updateNavState();
 }));
 
 /* Subtle horizontal motion blur. Navigation flights get a small extra lift;
