@@ -678,7 +678,7 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 
 /* V54 — header navigation: one glass pill, four equal buttons, a gold ring that follows your position */
 .main-nav{
-  position:relative;gap:2px;padding:4px;border-radius:999px;
+  position:relative;overflow:hidden;gap:2px;padding:4px;border-radius:999px;
   background:rgba(14,15,17,.52);
   border:1px solid rgba(235,233,226,.14);
   -webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);

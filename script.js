@@ -1,4 +1,4 @@
-/* LINDCINE v54 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, sliding nav ring).
+/* LINDCINE v55 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -1333,7 +1333,8 @@ const navEl = document.querySelector(".main-nav");
 const navRing = document.createElement("span");
 navRing.className = "nav-ring";
 navRing.setAttribute("aria-hidden", "true");
-navEl.prepend(navRing);
+const navRing2 = navRing.cloneNode(); // enters from the left while the first ring leaves to the right
+navEl.prepend(navRing2, navRing);
 const NAV_ORDER = ["showreel", "about", "rightnow", "contact"];
 let anchorX = {}, navBoxes = {};
 function measureNav() {
@@ -1346,18 +1347,30 @@ function measureNav() {
   }
   navEl.querySelectorAll("button[data-go]").forEach(b => { navBoxes[b.dataset.go] = {left: b.offsetLeft, width: b.offsetWidth}; });
 }
+function placeRing(el, left, width) {
+  el.style.width = `${width}px`;
+  el.style.transform = `translateX(${left}px)`;
+  el.style.visibility = "visible";
+}
 function updateNavState() {
   if (!cycleWidth || NAV_ORDER.some(n => anchorX[n] === undefined || !navBoxes[n])) return;
   const c = ((viewport.scrollLeft + viewport.clientWidth / 2 - cycleWidth) % cycleWidth + cycleWidth) % cycleWidth;
   const first = anchorX[NAV_ORDER[0]], cc = c < first ? c + cycleWidth : c;
   let i = 0;
   for (let k = 0; k < NAV_ORDER.length; k++) if (cc >= anchorX[NAV_ORDER[k]]) i = k;
-  const j = (i + 1) % NAV_ORDER.length;
-  const a = anchorX[NAV_ORDER[i]], b = j === 0 ? anchorX[NAV_ORDER[0]] + cycleWidth : anchorX[NAV_ORDER[j]];
+  const j = (i + 1) % NAV_ORDER.length, wraps = j === 0;
+  const a = anchorX[NAV_ORDER[i]], b = wraps ? anchorX[NAV_ORDER[0]] + cycleWidth : anchorX[NAV_ORDER[j]];
   const t = Math.max(0, Math.min(1, (cc - a) / (b - a || 1)));
-  const A = navBoxes[NAV_ORDER[i]], B = navBoxes[NAV_ORDER[j]];
-  navRing.style.width = `${A.width + (B.width - A.width) * t}px`;
-  navRing.style.transform = `translateX(${A.left + (B.left - A.left) * t}px)`;
+  const A = navBoxes[NAV_ORDER[i]], B = navBoxes[NAV_ORDER[j]], edge = navEl.clientWidth;
+  if (!wraps) {
+    placeRing(navRing, A.left + (B.left - A.left) * t, A.width + (B.width - A.width) * t);
+    navRing2.style.visibility = "hidden";
+  } else {
+    // After Contact the ring keeps moving right, leaves through the right edge,
+    // and a second ring enters from the left edge on its way to Showreel.
+    placeRing(navRing, A.left + (edge - A.left) * t, A.width);
+    placeRing(navRing2, -B.width + (B.left + B.width) * t, B.width);
+  }
   const nearest = NAV_ORDER[t < .5 ? i : j];
   navEl.querySelectorAll("button[data-go]").forEach(btn => {
     if (btn.dataset.go === nearest) btn.setAttribute("aria-current", "true"); else btn.removeAttribute("aria-current");
