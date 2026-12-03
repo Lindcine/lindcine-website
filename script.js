@@ -1,4 +1,4 @@
-/* LINDCINE v55 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
+/* LINDCINE v56 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -114,6 +114,8 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
       : "";
   const brandOverlay = project.id === "light"
     ? `<img class="brand-logo-overlay brand-logo-kth" src="kth-oscar-logo-navy.png" alt="KTH Vetenskap och Konst" loading="lazy" decoding="async">`
+    : project.id === "new10"
+      ? `<span class="brand-scrim" aria-hidden="true"></span><img class="brand-logo-overlay brand-logo-happysocks" src="happy-socks-logo-white.png" alt="Happy Socks" loading="lazy" decoding="async">`
     : project.id === "new03"
       ? `<img class="brand-logo-overlay brand-logo-nykvarn" src="nykvarn-kommun-logo-transparent.png" alt="Nykvarns kommun" loading="lazy" decoding="async">`
       : "";

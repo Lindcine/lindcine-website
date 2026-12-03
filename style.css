@@ -689,7 +689,8 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   font:500 10.5px var(--mono);letter-spacing:.14em;color:rgba(245,243,236,.66);text-shadow:none;
   transition:color .25s,transform .25s;
 }
-.main-nav button:hover{color:#fff}
+.main-nav button{border:1px solid transparent;transition:color .3s ease,background-color .3s ease,transform .25s ease}
+.main-nav button:hover,.main-nav button:focus-visible{color:#fff;background:rgba(255,255,255,.075);border-color:transparent}
 .main-nav button[aria-current="true"]{color:#fff}
 .main-nav button:active{transform:scale(.96)}
 .main-nav button:focus-visible{outline:1.5px solid var(--accent);outline-offset:1px}
@@ -707,3 +708,8 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 @media (max-width:430px){
   .main-nav button{padding:0 7px;font-size:8.5px;letter-spacing:.04em}
 }
+
+/* Happy Socks: white logo on a soft dark scrim so it stays readable on any thumbnail */
+.tile-media .brand-scrim{position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:radial-gradient(ellipse 62% 48% at 50% 50%,rgba(0,0,0,.58) 0%,rgba(0,0,0,.34) 55%,rgba(0,0,0,0) 100%),linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.16))}
+.tile-media .brand-logo-happysocks{width:58%;height:auto;max-width:78%;max-height:50%;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4))}
