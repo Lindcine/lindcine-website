@@ -1,4 +1,4 @@
-/* LINDCINE v51 — organic edge-to-edge horizontal film wall (loop-aware clip distribution).
+/* LINDCINE v52 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, seam/cluster-scored layouts).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -193,15 +193,18 @@ function genNode(ctx, depth, stackOK) {
 function okBlock(b, H) {
   const out = [];
   leaves(b, 0, 0, H * rho(b), H, out);
-  // Keep a practical minimum so footage remains legible; reject dense mini-tile clusters.
-  return out.length > 0 && out.length <= 4 && out.every(r => r.h >= 10.5 && r.w >= 20 && r.h <= 30 && r.w <= 72);
+  // A single tile that fills the whole band height is a "hero" tile (middle band only).
+  if (out.length === 1) { const r = out[0]; return H === HM ? r.w <= 118 : r.h >= 10.5 && r.w >= 20 && r.w <= 72; }
+  // Otherwise keep the clusters small and avoid tiny tiles.
+  return out.length <= 4 && out.every(r => r.h >= 12.5 && r.w >= 21 && r.h <= 30 && r.w <= 72);
 }
 const genMid = ctx => {
   for (let tries = 0; ; tries++) {
     const c = ctx.slice();
-    // More nested subdivisions create a finer, more editorial mosaic.
+    const hero = rand() < .17;
     const depth = rand() < .32 ? 3 : 2;
-    const b = genNode(c, depth, true);
+    const b = hero ? {leaf: pickRatio(c)} : genNode(c, depth, true);
+    if (!hero && b.leaf) continue;
     if (okBlock(b, HM)) { ctx.splice(0, ctx.length, ...c); return b; }
     if (tries > 5000) { const fallback = {leaf: pickRatio(ctx)}; return fallback; }
   }
@@ -298,14 +301,14 @@ function hasLongSeam(ev) { // reject an almost-continuous vertical edge ≥55svh
       if (cur && a <= cur[1] + .01) cur[1] = Math.max(cur[1],b);
       else cur = [a,b];
       best = Math.max(best,cur[1]-cur[0]);
-      if (best >= 55) return true;
+      if (best >= 49.5) return true;
     }
   }
   return false;
 }
 const shifted = (ev, d) => ev.map(e => ({x: (((e.x - d) % T) + T) % T, y0: e.y0, y1: e.y1}));
 function chooseShift(layerEv, midEv) { for (let i = 0; i < 4000; i++) { const d = rand() * T; if (!hasLongSeam(shifted(layerEv, d).concat(midEv))) return d; } return 0; }
-function buildPlan() {
+function buildPlanOnce() {
   const ratioContext = [];
   const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen, ratioContext);
   const plan = {top: [], bottom: [], mid: []};
@@ -339,6 +342,62 @@ function buildPlan() {
   plan.bottom = mk(HB, T, .0003, c => genEdge(c, HB));
   plan.dT = chooseShift(layerEvents(plan.top, HT, 0, T), midEv); plan.dB = chooseShift(layerEvents(plan.bottom, HB, HT+HM, T), midEv);
   return plan;
+}
+function planRects(p) {
+  const R = []; let x = 0;
+  const wrap = v => ((v % T) + T) % T;
+  for (const seg of p.mid) {
+    if (seg.kind === "seg") {
+      const s = seg.w / seg.blocks.reduce((a, b) => a + HM * rho(b), 0); let cx = x;
+      seg.blocks.forEach(b => { const bw = HM * rho(b) * s, lv = []; leaves(b, cx, HT, bw, HM, lv); lv.forEach(r => R.push({x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h})); cx += bw; });
+      x += seg.w;
+    } else if (seg.kind === "reel") { R.push({x0: x, x1: x + PANEL, y0: HT, y1: HT + HM, fixed: true}); x += PANEL; }
+    else {
+      for (const side of ["L", "R"]) { let y = HT;
+        seg[side].forEach(row => { const wd = sumOf(row.list) * row.h, x0 = side === "L" ? x : x + seg.w - wd; let c = 0;
+          row.list.forEach(k => { R.push({x0: x0 + c * row.h, x1: x0 + (c + TILE_RATIOS[k]) * row.h, y0: y, y1: y + row.h}); c += TILE_RATIOS[k]; }); y += row.h; }); }
+      x += seg.w;
+    }
+  }
+  for (const [blocks, H, y0, d] of [[p.top, HT, 0, p.dT], [p.bottom, HB, HT + HM, p.dB]]) {
+    const s = T / blocks.reduce((a, b) => a + H * rho(b), 0); let cx = 0;
+    blocks.forEach(b => { const bw = H * rho(b) * s, lv = []; leaves(b, cx - d, y0, bw, H, lv); lv.forEach(r => { const x0 = wrap(r.x); R.push({x0, x1: x0 + r.w, y0: r.y, y1: r.y + r.h}); }); cx += bw; });
+  }
+  return R;
+}
+function longestSeam(edges) { // edges: [pos, a, b] collinear segments; longest continuous run along one line
+  edges.sort((p, q) => p[0] - q[0]);
+  let best = 0, i = 0;
+  while (i < edges.length) {
+    let j = i; const iv = [];
+    while (j < edges.length && edges[j][0] - edges[i][0] <= .7) { iv.push([edges[j][1], edges[j][2]]); j++; }
+    iv.sort((p, q) => p[0] - q[0]);
+    let cur = null;
+    for (const [a, b] of iv) { if (cur && a <= cur[1] + .8) cur[1] = Math.max(cur[1], b); else cur = [a, b]; best = Math.max(best, cur[1] - cur[0]); }
+    i = j;
+  }
+  return best;
+}
+function scorePlan(p) {
+  const R = planRects(p), vert = [], horiz = [], H100 = HT + HM + HB;
+  R.forEach(r => {
+    vert.push([r.x0, r.y0, r.y1], [r.x1, r.y0, r.y1]);
+    [r.y0, r.y1].forEach(y => { if ([0, HT, HT + HM, H100].every(g => Math.abs(y - g) > 1)) horiz.push([y, r.x0, r.x1]); });
+  });
+  const v = longestSeam(vert), h = longestSeam(horiz);
+  const small = R.filter(r => !r.fixed && (r.x1 - r.x0) * (r.y1 - r.y0) < 700);
+  let cluster = 0;
+  for (let s = 0; s < T; s += 20) cluster = Math.max(cluster, small.filter(r => { const c = (r.x0 + r.x1) / 2; return ((c - s + T) % T) < 120; }).length);
+  const hero = R.filter(r => !r.fixed && (r.x1 - r.x0) * (r.y1 - r.y0) > 1700).length;
+  return Math.max(0, v - 46) * 5 + Math.max(0, h - 55) * .9 + Math.max(0, cluster - 6) * 6 + small.length * .25 - Math.min(hero, 14) * .6;
+}
+function buildPlanPool(candidates = 28, keep = 8) {
+  // Several candidate layouts are generated and ranked: fewest long seams and
+  // least clustering of small tiles first. The best few are kept as a pool,
+  // because the priority films need a layout with suitable tiles around the showreel.
+  const list = [];
+  for (let k = 0; k < candidates; k++) { const cand = buildPlanOnce(); list.push({cand, score: scorePlan(cand)}); }
+  return list.sort((p, q) => p.score - q.score).slice(0, keep).map(e => e.cand);
 }
 //--pure-end
 // Tiles retain their exact declared ratio. The ratio cycle follows the complete catalogue.
@@ -602,7 +661,8 @@ function segHTML(s) {
 // Geometry is shared for a seamless loop, but each repeated world run gets
 // its own project assignment. This prevents identical thumbnail patterns at
 // the loop seam and gives the visible viewport a much larger unique pool.
-let plan = buildPlan();
+const planPool = buildPlanPool();
+let plan = planPool[0];
 function buildRunHTML() {
   // Assign the priority catalogue first to the middle band around the showreel.
   // Skin — Short Film leads the 2.35:1 priority pool so its first placement is
@@ -622,13 +682,13 @@ function render() {
   // Find a layout where all priority films fit around the showreel on the
   // first screen (needs a couple of 2.35:1 tiles and a square tile in view).
   let world = null, best = null;
-  for (let attempt = 0; attempt < 24; attempt++) {
+  for (let attempt = 0; attempt < planPool.length; attempt++) {
     track.innerHTML = renderRun(1);
     world = collectWorldSlots(track.firstElementChild);
     const result = placePriorityFilms(world);
     if (!best || result.quality < best.quality) best = {quality: result.quality, plan};
     if (result.front === result.total && result.maxDist <= result.goodEnough) { best = null; break; }
-    plan = buildPlan();
+    plan = planPool[(attempt + 1) % planPool.length];
   }
   if (best) { // no perfect layout found: use the best one
     plan = best.plan;
