@@ -714,6 +714,31 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   background:radial-gradient(ellipse 62% 48% at 50% 50%,rgba(0,0,0,.58) 0%,rgba(0,0,0,.34) 55%,rgba(0,0,0,0) 100%),linear-gradient(rgba(0,0,0,.16),rgba(0,0,0,.16))}
 .tile-media .brand-logo-happysocks{width:58%;height:auto;max-width:78%;max-height:50%;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4))}
 
-/* KTH, Innovation: white KTH logo on a soft dark scrim */
-.tile-media .brand-scrim-kth{background:radial-gradient(ellipse 46% 62% at 50% 50%,rgba(0,0,0,.6) 0%,rgba(0,0,0,.36) 55%,rgba(0,0,0,0) 100%),linear-gradient(rgba(0,0,0,.2),rgba(0,0,0,.2))}
-.tile-media .brand-logo-kthwhite{width:auto;height:64%;max-width:46%;max-height:68%;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4))}
+
+/* V57 — occasional, restrained Happy Socks logo glint. The logo remains
+   a separate overlay; the thumbnail and tile geometry are never animated. */
+.tile-media .brand-logo-happysocks{
+  transform:translate(-50%,-50%);
+  transform-origin:50% 50%;
+  will-change:transform,filter;
+}
+.tile-media .brand-logo-happysocks.is-glinting{
+  animation:happysocks-glint 1.8s cubic-bezier(.22,.72,.24,1) both;
+}
+@keyframes happysocks-glint{
+  0%{
+    transform:translate(-50%,-50%) scale(1);
+    filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4)) brightness(1);
+  }
+  42%{
+    transform:translate(-50%,-50%) scale(1.05);
+    filter:drop-shadow(0 2px 12px rgba(0,0,0,.5)) drop-shadow(0 0 5px rgba(255,255,255,.32)) brightness(1.16);
+  }
+  100%{
+    transform:translate(-50%,-50%) scale(1);
+    filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4)) brightness(1);
+  }
+}
+@media (prefers-reduced-motion:reduce){
+  .tile-media .brand-logo-happysocks.is-glinting{animation:none!important}
+}
