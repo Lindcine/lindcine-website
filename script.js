@@ -145,7 +145,31 @@ function reelTile() {
    different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
 const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
-let seed = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+// V64 — keep the generated mosaic stable between page loads.
+// The seed is stored per browser. Add ?newmosaic=1 to the URL to deliberately
+// generate and save a fresh arrangement. Bump the storage key when the layout
+// algorithm itself is intentionally changed in a future release.
+const LAYOUT_STORAGE_KEY = "lindcine-layout-seed-v1";
+function getLayoutSeed() {
+  const params = new URLSearchParams(window.location.search);
+  const forceNew = params.get("newmosaic") === "1";
+  let saved = null;
+  try { saved = window.localStorage.getItem(LAYOUT_STORAGE_KEY); } catch (_) {}
+  let next;
+  if (!forceNew && saved && /^\d+$/.test(saved)) {
+    next = Number(saved) >>> 0;
+  } else {
+    next = (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+    try { window.localStorage.setItem(LAYOUT_STORAGE_KEY, String(next)); } catch (_) {}
+  }
+  if (forceNew) {
+    params.delete("newmosaic");
+    const query = params.toString();
+    window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
+  }
+  return next;
+}
+let seed = getLayoutSeed();
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 // One complete ratio cycle mirrors the actual catalogue. This is shared by
 // the whole first world, so all 34 projects can be placed once before a cycle
