@@ -675,13 +675,22 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
    a tile activates its moving preview, then restore them when it deactivates. */
 .tile-media .brand-logo-overlay,
 .tile-media .brand-scrim{
-  opacity:1;
+  opacity:0;
   visibility:visible;
+  animation:brand-logo-cycle 19s linear infinite;
   transition:opacity .24s ease, visibility .24s ease;
+}
+@keyframes brand-logo-cycle{
+  0%{opacity:0}
+  10.5263%{opacity:1}
+  63.1579%{opacity:1}
+  73.6842%{opacity:0}
+  100%{opacity:0}
 }
 .tile.is-active .tile-media .brand-logo-overlay,
 .tile.is-active .tile-media .brand-scrim{
-  opacity:0;
+  animation-play-state:paused;
+  opacity:0!important;
   visibility:hidden;
 }
 
@@ -737,7 +746,7 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   will-change:transform,filter;
 }
 .tile-media .brand-logo-happysocks.is-glinting{
-  animation:happysocks-glint 1.8s cubic-bezier(.22,.72,.24,1) both;
+  animation:brand-logo-cycle 19s linear infinite,happysocks-glint 1.8s cubic-bezier(.22,.72,.24,1) both;
 }
 @keyframes happysocks-glint{
   0%{
