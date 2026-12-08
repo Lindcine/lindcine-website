@@ -4,43 +4,43 @@ const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
 
 const projects = [
-  {id:"doc",title:"The Beauty of Golf",ratio:"2-35",platform:"vimeo",videoId:"746774915",video:"https://vimeo.com/746774915",image:"beauty-of-golf-poster.png",note:"Gold, light and the details between.",noteType:"A STUDY IN LIGHT"},
-  {id:"commercial",title:"Lukas Graham — Øresundsbron",ratio:"16-9",platform:"youtube",videoId:"sKuBbALwygs",video:"https://www.youtube.com/watch?v=sKuBbALwygs",image:"lukas-graham-oresundsbron-poster.png",note:"A beat, a face, a moment that stays.",noteType:"MUSIC & MOVEMENT"},
+  {id:"doc",title:"The Beauty of Golf",ratio:"2-35",platform:"vimeo",videoId:"746774915",video:"https://vimeo.com/746774915",image:"beauty-of-golf-poster.webp",note:"Gold, light and the details between.",noteType:"A STUDY IN LIGHT"},
+  {id:"commercial",title:"Lukas Graham — Øresundsbron",ratio:"16-9",platform:"youtube",videoId:"sKuBbALwygs",video:"https://www.youtube.com/watch?v=sKuBbALwygs",image:"lukas-graham-oresundsbron-poster.webp",note:"A beat, a face, a moment that stays.",noteType:"MUSIC & MOVEMENT"},
   {id:"light",title:"KTH, Oscar",ratio:"16-9",platform:"youtube",videoId:"XnGmN8iuQmk",video:"https://www.youtube.com/watch?v=XnGmN8iuQmk",image:"https://img.youtube.com/vi/XnGmN8iuQmk/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/XnGmN8iuQmk/hqdefault.jpg",note:"An idea begins with a conversation.",noteType:"A PORTRAIT"},
   {id:"people",title:"Lärargalan 2023",ratio:"16-9",platform:"youtube",videoId:"f3GqDRXFZ_Y",video:"https://www.youtube.com/watch?v=f3GqDRXFZ_Y",image:"https://img.youtube.com/vi/f3GqDRXFZ_Y/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/f3GqDRXFZ_Y/hqdefault.jpg",note:"A room full of people making a difference.",noteType:"A NIGHT TO REMEMBER"},
-  {id:"wedding",title:"Spritfabriken — EBO",ratio:"16-9",platform:"youtube",videoId:"q4J1hM7gOYU",video:"https://www.youtube.com/watch?v=q4J1hM7gOYU",image:"spritfabriken-building-ebo-poster.png",note:"Character lives in the details.",noteType:"A SENSE OF PLACE"},
-  {id:"spritfabriken-boe-2",title:"Spritfabriken — EBO (film 2)",ratio:"16-9",platform:"youtube",videoId:"pmxO57I8vyI",video:"https://www.youtube.com/watch?v=pmxO57I8vyI&t=1s",image:"spritfabriken-workers-ebo-poster.png",note:"A closer look inside the project.",noteType:"A SENSE OF PLACE"},
-  {id:"narrative",title:"Vattenfall, Fjärrvärme",ratio:"16-9",platform:"vimeo",videoId:"772037309",video:"https://vimeo.com/772037309",image:"vattenfall-fjarrvarme-poster.jpg",note:"Energy, just beneath the surface.",noteType:"A DIFFERENT CURRENT"},
-  {id:"selected",title:"Aleris, Art Clinic",ratio:"16-9",platform:"youtube",videoId:"O1T5kZkfx6U",video:"https://www.youtube.com/watch?v=O1T5kZkfx6U",image:"artclinic-poster.png",note:"Quiet precision. Human stories.",noteType:"PEOPLE FIRST"},
-  {id:"hostprommis",title:"Höstprommis",ratio:"1",platform:"local",video:"hostprommis.mp4",image:"hostprommis-poster.jpg",preview:"hostprommis.mp4",previewPoster:"hostprommis-poster.jpg"},
-  {id:"brand",title:"Skånetrafiken",ratio:"16-9",platform:"youtube",videoId:"UMjSnObIrWg",video:"https://www.youtube.com/watch?v=UMjSnObIrWg",image:"skanetrafiken-poster.png",note:"The everyday, in motion.",noteType:"A REGION IN MOTION"},
-  {id:"bts",title:"Demokrati Pågår",ratio:"16-9",platform:"youtube",videoId:"DoNzgCG3Fgs",video:"https://www.youtube.com/watch?v=DoNzgCG3Fgs",image:"demokrati-pagar-poster.png",note:"A big idea, brought down to earth.",noteType:"IDEAS IN ACTION"},
+  {id:"wedding",title:"Spritfabriken — EBO",ratio:"16-9",platform:"youtube",videoId:"q4J1hM7gOYU",video:"https://www.youtube.com/watch?v=q4J1hM7gOYU",image:"spritfabriken-building-ebo-poster.webp",note:"Character lives in the details.",noteType:"A SENSE OF PLACE"},
+  {id:"spritfabriken-boe-2",title:"Spritfabriken — EBO (film 2)",ratio:"16-9",platform:"youtube",videoId:"pmxO57I8vyI",video:"https://www.youtube.com/watch?v=pmxO57I8vyI&t=1s",image:"spritfabriken-workers-ebo-poster.webp",note:"A closer look inside the project.",noteType:"A SENSE OF PLACE"},
+  {id:"narrative",title:"Vattenfall, Fjärrvärme",ratio:"16-9",platform:"vimeo",videoId:"772037309",video:"https://vimeo.com/772037309",image:"vattenfall-fjarrvarme-poster.webp",note:"Energy, just beneath the surface.",noteType:"A DIFFERENT CURRENT"},
+  {id:"selected",title:"Aleris, Art Clinic",ratio:"16-9",platform:"youtube",videoId:"O1T5kZkfx6U",video:"https://www.youtube.com/watch?v=O1T5kZkfx6U",image:"artclinic-poster.webp",note:"Quiet precision. Human stories.",noteType:"PEOPLE FIRST"},
+  {id:"hostprommis",title:"Höstprommis",ratio:"1",platform:"local",video:"hostprommis.mp4",image:"hostprommis-poster.webp",preview:"hostprommis.mp4",previewPoster:"hostprommis-poster.webp"},
+  {id:"brand",title:"Skånetrafiken",ratio:"16-9",platform:"youtube",videoId:"UMjSnObIrWg",video:"https://www.youtube.com/watch?v=UMjSnObIrWg",image:"skanetrafiken-poster.webp",note:"The everyday, in motion.",noteType:"A REGION IN MOTION"},
+  {id:"bts",title:"Demokrati Pågår",ratio:"16-9",platform:"youtube",videoId:"DoNzgCG3Fgs",video:"https://www.youtube.com/watch?v=DoNzgCG3Fgs",image:"demokrati-pagar-poster.webp",note:"A big idea, brought down to earth.",noteType:"IDEAS IN ACTION"},
   {id:"campaign",title:"Demokrativerkstaden",ratio:"16-9",platform:"youtube",videoId:"voEMRubg3p8",video:"https://www.youtube.com/watch?v=voEMRubg3p8",image:"https://img.youtube.com/vi/voEMRubg3p8/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/voEMRubg3p8/hqdefault.jpg",note:"Democracy is something we do together.",noteType:"PARTICIPATION"},
   {id:"events",title:"Uppdrag Ledamot",ratio:"16-9",platform:"youtube",videoId:"g80oZRFmm_E",video:"https://www.youtube.com/watch?v=g80oZRFmm_E",image:"https://img.youtube.com/vi/g80oZRFmm_E/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/g80oZRFmm_E/hqdefault.jpg",note:"A closer look at the work behind the role.",noteType:"BEHIND THE ROLE"},
-  {id:"chasing",title:"Väddö Gårdsmejeri",ratio:"2-35",platform:"youtube",videoId:"uZfV9U9B7TA",video:"https://www.youtube.com/watch?v=uZfV9U9B7TA",image:"vaddo-poster.png",note:"A place, a rhythm, a little breathing room.",noteType:"A SMALL OBSERVATION"},
-  {id:"music",title:"KTH, Innovation",ratio:"16-9",platform:"youtube",videoId:"wR9AfemNIOM",video:"https://www.youtube.com/watch?v=wR9AfemNIOM",image:"kth-innovation-poster.jpg",note:"Curiosity turning into possibility.",noteType:"A STARTING POINT"},
+  {id:"chasing",title:"Väddö Gårdsmejeri",ratio:"2-35",platform:"youtube",videoId:"uZfV9U9B7TA",video:"https://www.youtube.com/watch?v=uZfV9U9B7TA",image:"vaddo-poster.webp",note:"A place, a rhythm, a little breathing room.",noteType:"A SMALL OBSERVATION"},
+  {id:"music",title:"KTH, Innovation",ratio:"16-9",platform:"youtube",videoId:"wR9AfemNIOM",video:"https://www.youtube.com/watch?v=wR9AfemNIOM",image:"kth-innovation-poster.webp",note:"Curiosity turning into possibility.",noteType:"A STARTING POINT"},
   {id:"docfilm",title:"Skin — Short Film",ratio:"2-35",platform:"vimeo",videoId:"239191351",video:"https://vimeo.com/239191351",image:"https://vumbnail.com/239191351.jpg",note:"A story told in gestures and atmosphere.",noteType:"SHORT FILM"},
-  {id:"new01",title:"Tele2",ratio:"16-9",platform:"youtube",videoId:"97A397zoDRQ",video:"https://www.youtube.com/watch?v=97A397zoDRQ",image:"tele2-project01-poster.png"},
+  {id:"new01",title:"Tele2",ratio:"16-9",platform:"youtube",videoId:"97A397zoDRQ",video:"https://www.youtube.com/watch?v=97A397zoDRQ",image:"tele2-project01-poster.webp"},
 
-  {id:"new03",title:"Project 03",ratio:"16-9",platform:"mediaflow",videoId:"03LEWFM2AD",video:"https://m.mediaflow.com/m3u8/03LEWFM2AD?multiRes=1",image:"project03-poster.jpg",posterText:""},
-  {id:"new04",title:"Project 04",ratio:"16-9",platform:"vimeo",videoId:"420217296",video:"https://vimeo.com/420217296",image:"project04-poster.jpg"},
-  {id:"vimeo-905568898",title:"Unibet",ratio:"16-9",platform:"vimeo",videoId:"905568898",video:"https://vimeo.com/905568898",image:"unibet-poster.png"},
-  {id:"vimeo-894024734",title:"Airforestry",ratio:"16-9",platform:"vimeo",videoId:"894024734",video:"https://vimeo.com/894024734",image:"project06-poster.jpg"},
-  {id:"picadeli",title:"Picadeli",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"picadeli-poster.png"},
-  {id:"new05",title:"Adelis Equity",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"adelis-puuilo-poster.png"},
-  {id:"new06",title:"Osäker Framtid",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"osaker-framtid-poster.jpg",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
+  {id:"new03",title:"Project 03",ratio:"16-9",platform:"mediaflow",videoId:"03LEWFM2AD",video:"https://m.mediaflow.com/m3u8/03LEWFM2AD?multiRes=1",image:"project03-poster.webp",posterText:""},
+  {id:"new04",title:"Project 04",ratio:"16-9",platform:"vimeo",videoId:"420217296",video:"https://vimeo.com/420217296",image:"project04-poster.webp"},
+  {id:"vimeo-905568898",title:"Unibet",ratio:"16-9",platform:"vimeo",videoId:"905568898",video:"https://vimeo.com/905568898",image:"unibet-poster.webp"},
+  {id:"vimeo-894024734",title:"Airforestry",ratio:"16-9",platform:"vimeo",videoId:"894024734",video:"https://vimeo.com/894024734",image:"project06-poster.webp"},
+  {id:"picadeli",title:"Picadeli",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"picadeli-poster.webp"},
+  {id:"new05",title:"Adelis Equity",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"adelis-puuilo-poster.webp"},
+  {id:"new06",title:"Osäker Framtid",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"osaker-framtid-poster.webp",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
   {id:"new07",title:"Project 07",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
-  {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.png"},
-  {id:"new09",title:"NICK’S",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"nicks-poster.png"},
+  {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.webp"},
+  {id:"new09",title:"NICK’S",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"nicks-poster.webp"},
   {id:"new10",title:"Happy Socks",ratio:"16-9",platform:"youtube",videoId:"lcQXgpyjHrw",video:"https://www.youtube.com/watch?v=lcQXgpyjHrw",image:"https://img.youtube.com/vi/lcQXgpyjHrw/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/lcQXgpyjHrw/hqdefault.jpg"},
   {id:"new11",title:"Project 11",ratio:"2-35",platform:"youtube",videoId:"hHhT0DtJwB4",video:"https://www.youtube.com/watch?v=hHhT0DtJwB4",image:"https://img.youtube.com/vi/hHhT0DtJwB4/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/hHhT0DtJwB4/hqdefault.jpg"},
-  {id:"ll-fest",title:"LL Fest",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",image:"LL_Fest-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",previewPoster:"LL_Fest-poster.jpg"},
-  {id:"salen-insta",title:"Sälen",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.jpg"},
-  {id:"visby",title:"Visby",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",image:"VISBY_1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",previewPoster:"VISBY_1-poster.jpg"},
-  {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",image:"your-mind-festival-poster.png",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",previewPoster:"your-mind-festival-poster.png"},
-  {id:"kolmarden",title:"Kolmården Insta 1_1",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.jpg"},
-  {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"graded-v1-poster.jpg",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",previewPoster:"graded-v1-poster.jpg"},
-  {id:"nordea-facebook-reel",title:"Nordea",ratio:"16-9",platform:"facebook",video:"https://www.facebook.com/reel/584696052619871",videoId:"584696052619871",image:"nordea-poster.png",note:"A moment that brings people together.",noteType:"BRAND FILM"}
+  {id:"ll-fest",title:"LL Fest",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",image:"LL_Fest-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",previewPoster:"LL_Fest-poster.webp"},
+  {id:"salen-insta",title:"Sälen",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",image:"Sälen_Insta_1_1-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",previewPoster:"Sälen_Insta_1_1-poster.webp"},
+  {id:"visby",title:"Visby",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",image:"VISBY_1-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",previewPoster:"VISBY_1-poster.webp"},
+  {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",image:"your-mind-festival-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",previewPoster:"your-mind-festival-poster.webp"},
+  {id:"kolmarden",title:"Kolmården Insta 1_1",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.webp"},
+  {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"graded-v1-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",previewPoster:"graded-v1-poster.webp"},
+  {id:"nordea-facebook-reel",title:"Nordea",ratio:"16-9",platform:"facebook",video:"https://www.facebook.com/reel/584696052619871",videoId:"584696052619871",image:"nordea-poster.webp",note:"A moment that brings people together.",noteType:"BRAND FILM"}
 ];
 
 const track = document.querySelector("#worldTrack");
@@ -132,7 +132,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
 
 function reelTile() {
   return `<article class="tile reel-tile" data-id="showreel" data-anchor="showreel" tabindex="0" role="button" aria-label="Play cinematography showreel">
-    <img class="reel-poster" src="reel-poster.jpg" alt="Lucas Lindgren cinematography showreel thumbnail" loading="eager" decoding="async">
+    <img class="reel-poster" src="reel-poster.webp" alt="Lucas Lindgren cinematography showreel thumbnail" loading="eager" decoding="async">
     <div class="reel-invite"><span class="reel-play">▶</span><span class="reel-label">WATCH SHOWREEL</span></div>
   </article>`;
 }
@@ -233,6 +233,21 @@ const genMid = ctx => {
     if (!hero && b.leaf) continue;
     if (okBlock(b, HM)) { ctx.splice(0, ctx.length, ...c); return b; }
     if (tries > 5000) { const fallback = {leaf: pickRatio(ctx)}; return fallback; }
+  }
+};
+// The two middle-band segments touching the showreel must never be single,
+// full-height hero tiles. Their geometry stays deliberately subdivided.
+const genMidBesideReel = ctx => {
+  for (let tries = 0; ; tries++) {
+    const c = ctx.slice();
+    const depth = rand() < .32 ? 3 : 2;
+    const b = genNode(c, depth, true);
+    if (b.leaf) continue;
+    if (okBlock(b, HM)) { ctx.splice(0, ctx.length, ...c); return b; }
+    if (tries > 5000) {
+      const fallback = {v:[{leaf:pickRatio(ctx)},{leaf:pickRatio(ctx)}]};
+      if (okBlock(fallback, HM)) return fallback;
+    }
   }
 };
 const genEdge = (ctx, H) => {
@@ -341,7 +356,12 @@ function buildPlanOnce() {
   const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .7 + rand()*.6), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
   let x = 0, si = 0;
   for (const o of ["seg","reel","seg","about","seg","rightnow","seg","contact"]) {
-    if (o === "seg") { const w = free * wts[si++] / ws; const blocks = mk(HM, w, .0005, c => genMid(c)); plan.mid.push({kind:"seg", w, blocks});
+    if (o === "seg") {
+      const w = free * wts[si] / ws;
+      const besideReel = si === 0 || si === 1;
+      const blocks = mk(HM, w, .0005, c => besideReel ? genMidBesideReel(c) : genMid(c));
+      si++;
+      plan.mid.push({kind:"seg", w, blocks});
       const ev = layerEvents(blocks, HM, HT, w); ev.forEach(e => midEv.push({x: e.x + x, y0: e.y0, y1: e.y1})); x += w; }
     else if (o === "reel") { plan.mid.push({kind:"reel", w: PANEL}); midEv.push({x, y0: HT, y1: HT+HM}, {x: x+PANEL, y0: HT, y1: HT+HM}); x += PANEL; }
     else {
@@ -903,7 +923,7 @@ function loadHlsLibrary() {
   if (hlsLibraryPromise) return hlsLibraryPromise;
   hlsLibraryPromise = new Promise((resolve, reject) => {
     const script = document.createElement("script");
-    script.src = "https://cdn.jsdelivr.net/npm/hls.js@1";
+    script.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.20";
     script.async = true;
     script.onload = () => window.Hls ? resolve(window.Hls) : reject(new Error("HLS.js did not expose Hls"));
     script.onerror = () => reject(new Error("Could not load HLS.js"));
@@ -1204,6 +1224,7 @@ function bindTiles() {
   });
   track.querySelectorAll(".tile").forEach(tileNode => {
     tileNode.addEventListener("mouseenter", () => {
+      if (!window.matchMedia("(hover: hover)").matches) return;
       clearTimeout(hoverTimer);
       hoverTimer = window.setTimeout(() => activate(tileNode), 180);
     });
@@ -1237,7 +1258,9 @@ function bindTiles() {
   });
 }
 
-function measure() {
+let viewCentre = 0;
+function measure(keepPosition = false) {
+  const oldCycle = cycleWidth;
   const first = track.querySelector('.world-run[data-copy="0"]');
   const middle = middleRun();
   const reel = middle?.querySelector(".reel-tile");
@@ -1246,8 +1269,11 @@ function measure() {
   const rect = reel.getBoundingClientRect();
   const center = rect.left - viewport.getBoundingClientRect().left + viewport.scrollLeft + rect.width / 2;
   const initial = cycleWidth + center - viewport.clientWidth / 2;
-  viewport.scrollLeft = initial;
-  targetScroll = initial;
+  const next = keepPosition && oldCycle ? viewCentre / oldCycle * cycleWidth - viewport.clientWidth / 2 : initial;
+  stopFlight();
+  viewport.scrollLeft = next;
+  targetScroll = next;
+  viewCentre = next + viewport.clientWidth / 2;
 }
 
 function rebase() {
@@ -1262,26 +1288,29 @@ function rebase() {
   }
 }
 
-function animate() {
-  const current = viewport.scrollLeft;
-  const delta = targetScroll - current;
-  const factor = 1 - Math.pow(.001, 16 / 1000);
-  if (Math.abs(delta) < .5) {
-    viewport.scrollLeft = targetScroll;
-    rebase();
-    animationFrame = 0;
-    motionBlurBoost = 1;
-    return;
-  }
-  viewport.scrollLeft = current + delta * factor;
+let scrollPos = 0, lastTime = 0;
+function animate(now) {
+  const dt = Math.min(50, lastTime ? now - lastTime : 16);
+  lastTime = now;
+  const delta = targetScroll - scrollPos;
+  const done = Math.abs(delta) < .8;
+  scrollPos = done ? targetScroll : scrollPos + delta * (1 - Math.pow(.001, dt / 1000));
+  viewport.scrollLeft = scrollPos;
+  const before = targetScroll;
   rebase();
+  scrollPos += targetScroll - before;
+  if (done) { animationFrame = 0; lastTime = 0; motionBlurBoost = 1; return; }
   animationFrame = requestAnimationFrame(animate);
+}
+function stopFlight() {
+  if (animationFrame) cancelAnimationFrame(animationFrame);
+  animationFrame = 0; lastTime = 0; targetScroll = viewport.scrollLeft;
 }
 
 function scrollToX(value, navigationFlight = false) {
   targetScroll = value;
   if (navigationFlight) motionBlurBoost = 1.25;
-  if (!animationFrame) animationFrame = requestAnimationFrame(animate);
+  if (!animationFrame) { scrollPos = viewport.scrollLeft; animationFrame = requestAnimationFrame(animate); }
 }
 
 function nearestNode(selector) { // the copy of a section that is closest to where you are now
@@ -1315,9 +1344,10 @@ viewport.addEventListener("wheel", event => {
 }, {passive:false});
 
 viewport.addEventListener("scroll", () => {
-  if (!animationFrame) rebase();
+  if (!animationFrame) { rebase(); targetScroll = viewport.scrollLeft; }
 });
 
+viewport.addEventListener("touchstart", stopFlight, {passive:true});
 viewport.addEventListener("pointerdown", event => {
   if (event.pointerType === "touch" || event.target.closest(".tile,.info-copy,.main-nav")) return;
   dragging = true;
@@ -1404,19 +1434,44 @@ function updateNavState() {
 }
 let navFrame = 0;
 const queueNavState = () => { if (!navFrame) navFrame = requestAnimationFrame(() => { navFrame = 0; updateNavState(); }); };
-viewport.addEventListener("scroll", queueNavState, {passive:true});
+viewport.addEventListener("scroll", () => { viewCentre = viewport.scrollLeft + viewport.clientWidth / 2; queueNavState(); }, {passive:true});
+
+function decorateTiles() {
+  track.querySelectorAll(".wall-tile[data-id]").forEach(node => {
+    const project = projects.find(p => p.id === node.dataset.id);
+    if (!project) return;
+    const title = project.title.replace(/ Insta.*$/, "");
+    const unnamed = /^(Project \d+|GRADED)/.test(title);
+    node.setAttribute("aria-label", unnamed ? "Play project film" : `Play ${title}`);
+    if (!unnamed) node.insertAdjacentHTML("beforeend", `<span class="tile-title" aria-hidden="true">${esc(title)}</span>`);
+  });
+  // The two outer copies only exist for the endless loop: keep them out of the tab order.
+  track.querySelectorAll('.world-run:not([data-copy="1"]) :is(.tile, a)').forEach(n => n.tabIndex = -1);
+}
+// One opening moment: the wall lights up outwards from the showreel.
+function playIntro() {
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const mid = window.innerWidth / 2;
+  track.querySelectorAll(".wall-tile").forEach(node => {
+    const r = node.getBoundingClientRect();
+    if (r.right < 0 || r.left > window.innerWidth) return;
+    node.animate([{opacity:0}, {opacity:1}], {duration:700, delay:150 + Math.abs(r.left + r.width / 2 - mid) * .9, easing:"ease-out", fill:"backwards"});
+  });
+}
 
 render();
+decorateTiles();
 bindTiles();
 requestAnimationFrame(() => {
   measure();
   measureNav();
   setWallGradientPositions();
   updateNavState();
+  playIntro();
 });
 if (document.fonts?.ready) document.fonts.ready.then(() => { measureNav(); updateNavState(); });
 window.addEventListener("resize", () => requestAnimationFrame(() => {
-  measure();
+  measure(true);
   measureNav();
   setWallGradientPositions();
   updateNavState();
@@ -1427,14 +1482,15 @@ window.addEventListener("resize", () => requestAnimationFrame(() => {
 document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mblur" x="-18%" y="-8%" width="136%" height="116%" color-interpolation-filters="sRGB"><feGaussianBlur id="mblurStd" stdDeviation="0 0"/></filter></svg>');
 (function motionBlur() {
   const std = document.querySelector("#mblurStd");
-  let last = viewport.scrollLeft, amount = 0, active = false;
+  let last = viewport.scrollLeft, amount = 0, active = false, running = false, still = 0;
+  const finePointer = window.matchMedia("(pointer: fine)");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  (function loop() {
+  function loop() {
     const current = viewport.scrollLeft;
     let dx = current - last;
     last = current;
     if (cycleWidth && Math.abs(dx) > cycleWidth * .3) dx = 0; // ignore seamless-loop rebasing
-    const target = reduced.matches ? 0 : Math.min(3.2, Math.abs(dx) * .065 * motionBlurBoost);
+    const target = reduced.matches || !finePointer.matches ? 0 : Math.min(3.2, Math.abs(dx) * .065 * motionBlurBoost);
     amount += (target - amount) * (target > amount ? .38 : .17);
     if (amount > .28) {
       std.setAttribute("stdDeviation", `${amount.toFixed(2)} 0.025`);
@@ -1445,8 +1501,12 @@ document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="
       active = false;
       amount = 0;
     }
-    requestAnimationFrame(loop);
-  })();
+    still = dx || active ? 0 : still + 1;
+    if (still < 10) requestAnimationFrame(loop); else running = false;
+  }
+  viewport.addEventListener("scroll", () => {
+    if (!running) { running = true; still = 0; requestAnimationFrame(loop); }
+  }, {passive:true});
 })();
 
 

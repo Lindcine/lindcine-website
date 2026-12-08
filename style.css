@@ -765,3 +765,15 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 @media (prefers-reduced-motion:reduce){
   .tile-media .brand-logo-happysocks.is-glinting{animation:none!important}
 }
+
+/* V66 — film titles on hover/focus */
+.tile-title{position:absolute;left:10px;bottom:9px;max-width:calc(100% - 20px);z-index:6;pointer-events:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+  font:500 13px/1.3 Manrope,sans-serif;color:#fff;text-shadow:0 1px 3px #000,0 0 16px #000;opacity:0;transform:translateY(5px);transition:opacity .25s,transform .25s}
+.tile.is-active .tile-title,.tile:focus-visible .tile-title{opacity:1;transform:none}
+.wall-tile:focus-visible{outline:2px solid #b7a17e;outline-offset:-2px}
+/* V66 — portrait screens: keep About / Right now / Contact inside the screen */
+@media (max-aspect-ratio:4/5){
+  .island > .info-copy{position:absolute!important;left:calc(105svh - 45vw)!important;width:90vw!important;padding:1svh 0!important;gap:8px!important}
+  .island > .info-copy h1,.island > .info-copy h2{font-size:30px!important;margin:0}
+  .island > .info-copy p{font-size:12px!important;line-height:1.45;margin:0 0 4px}
+}
