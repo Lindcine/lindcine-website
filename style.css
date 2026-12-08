@@ -697,6 +697,8 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile-media .brand-logo-overlay{position:absolute;z-index:4;left:50%;top:50%;width:auto;height:auto;max-width:76%;max-height:76%;object-fit:contain;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 2px 5px rgba(0,0,0,.32));}
 .tile-media .brand-logo-kth{width:auto;height:74%;max-width:72%;max-height:78%;filter:drop-shadow(0 1px 3px rgba(255,255,255,.55));}
 .tile-media .brand-logo-nykvarn{width:48%;height:auto;max-width:70%;max-height:52%;filter:drop-shadow(0 1px 3px rgba(0,0,0,.28));}
+.tile-media .brand-logo-ebo{width:auto;height:64%;max-width:42%;max-height:70%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.32));}
+.tile-media .brand-logo-vattenfall{width:78%;height:auto;max-width:86%;max-height:42%;filter:drop-shadow(0 1px 3px rgba(255,255,255,.5)) drop-shadow(0 2px 5px rgba(0,0,0,.35));}
 
 
 /* V54 — header navigation: one glass pill, four equal buttons, a gold ring that follows your position */
