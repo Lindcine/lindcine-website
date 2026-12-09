@@ -788,17 +788,49 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 }
 
 
-/* V78 — stagger each brand mark's 19s opacity loop so the mosaic feels less synchronized.
+
    Negative delays place each logo at a different point in the same 2s/10s/2s/5s cycle. */
-.tile-media .brand-logo-kth{animation-delay:-1.4s;}
-.tile-media .brand-logo-happysocks{animation-delay:-3.1s,0s;}
-.tile-media .brand-logo-nykvarn{animation-delay:-4.8s;}
-.tile-media .brand-logo-ebo{animation-delay:-6.2s;}
-.tile-media .brand-logo-vattenfall{animation-delay:-7.9s;}
-.tile-media .brand-logo-unibet{animation-delay:-9.3s;}
-.tile-media .brand-logo-demokrati{animation-delay:-10.8s;}
-.tile-media .brand-logo-beauty-golf{animation-delay:-12.4s;}
-.tile-media .brand-logo-nicks{animation-delay:-13.7s;}
-.tile-media .brand-logo-your-mind{animation-delay:-15.1s;}
-.tile-media .brand-logo-art-clinic{animation-delay:-16.6s;}
-.tile-media .brand-logo-skanetrafiken{animation-delay:-5.5s;}
+
+/* V79 — corrected brand sizing and identical, staggered 19-second logo cycles. */
+.tile-media .brand-logo-art-clinic{
+  width:72%;height:auto;max-width:78%;max-height:58%;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.24));
+}
+.tile-media .brand-logo-beauty-golf{
+  width:66%;height:auto;max-width:72%;max-height:64%;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));
+}
+.tile-media .brand-logo-picadeli{
+  width:52%;height:auto;max-width:60%;max-height:42%;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.38));
+}
+.tile-media .brand-logo-oresundsbron{
+  width:70%;height:auto;max-width:76%;max-height:30%;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.4));
+}
+.tile-media .brand-logo-vaddo{
+  width:58%;height:auto;max-width:66%;max-height:34%;
+  top:44%;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.4));
+}
+.tile-media .brand-logo-skanetrafiken{
+  width:66%;height:auto;max-width:74%;max-height:28%;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.34));
+}
+/* Phase offsets only: every logo retains the same 19s / 2-10-2-5s cycle. */
+.tile-media .brand-logo-kth{animation-delay:0s;}
+.tile-media .brand-logo-happysocks{animation-delay:-1.2s,0s;}
+.tile-media .brand-logo-happysocks.is-glinting{animation-delay:-1.2s,0s;}
+.tile-media .brand-logo-nykvarn{animation-delay:-2.5s;}
+.tile-media .brand-logo-ebo{animation-delay:-3.8s;}
+.tile-media .brand-logo-vattenfall{animation-delay:-5.1s;}
+.tile-media .brand-logo-unibet{animation-delay:-6.4s;}
+.tile-media .brand-logo-demokrati{animation-delay:-7.7s;}
+.tile-media .brand-logo-beauty-golf{animation-delay:-9s;}
+.tile-media .brand-logo-nicks{animation-delay:-10.3s;}
+.tile-media .brand-logo-your-mind{animation-delay:-11.6s;}
+.tile-media .brand-logo-art-clinic{animation-delay:-12.9s;}
+.tile-media .brand-logo-skanetrafiken{animation-delay:-14.2s;}
+.tile-media .brand-logo-picadeli{animation-delay:-15.5s;}
+.tile-media .brand-logo-oresundsbron{animation-delay:-16.8s;}
+.tile-media .brand-logo-vaddo{animation-delay:-18.1s;}

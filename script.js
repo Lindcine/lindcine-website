@@ -136,7 +136,13 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
                         ? `<img class="brand-logo-overlay brand-logo-art-clinic" src="art-clinic-logo-transparent.png" alt="Art Clinic" loading="lazy" decoding="async">`
                         : project.id === "brand"
                           ? `<img class="brand-logo-overlay brand-logo-skanetrafiken" src="skanetrafiken-wordmark-transparent.png" alt="Skånetrafiken" loading="lazy" decoding="async">`
-                          : "";
+                          : project.id === "picadeli"
+                            ? `<img class="brand-logo-overlay brand-logo-picadeli" src="picadeli-logo-transparent.png" alt="Picadeli" loading="lazy" decoding="async">`
+                            : project.id === "commercial"
+                              ? `<img class="brand-logo-overlay brand-logo-oresundsbron" src="oresundsbron-logo-transparent.png" alt="Øresundsbron" loading="lazy" decoding="async">`
+                              : project.id === "chasing"
+                                ? `<img class="brand-logo-overlay brand-logo-vaddo" src="vaddo-logo-transparent.png" alt="Väddö Gårdsmejeri" loading="lazy" decoding="async">`
+                                : "";
   const platformData = project.platform
     ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}" data-video-url="${esc(project.video)}"`
     : "";
