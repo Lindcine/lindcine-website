@@ -747,33 +747,6 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile-media .brand-logo-happysocks{width:58%;height:auto;max-width:78%;max-height:50%;filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4))}
 
 
-/* V57 — occasional, restrained Happy Socks logo glint. The logo remains
-   a separate overlay; the thumbnail and tile geometry are never animated. */
-.tile-media .brand-logo-happysocks{
-  transform:translate(-50%,-50%);
-  transform-origin:50% 50%;
-  will-change:transform,filter;
-}
-.tile-media .brand-logo-happysocks.is-glinting{
-  animation:brand-logo-cycle 19s linear infinite,happysocks-glint 1.8s cubic-bezier(.22,.72,.24,1) both;
-}
-@keyframes happysocks-glint{
-  0%{
-    transform:translate(-50%,-50%) scale(1);
-    filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4)) brightness(1);
-  }
-  42%{
-    transform:translate(-50%,-50%) scale(1.05);
-    filter:drop-shadow(0 2px 12px rgba(0,0,0,.5)) drop-shadow(0 0 5px rgba(255,255,255,.32)) brightness(1.16);
-  }
-  100%{
-    transform:translate(-50%,-50%) scale(1);
-    filter:drop-shadow(0 2px 10px rgba(0,0,0,.55)) drop-shadow(0 0 2px rgba(0,0,0,.4)) brightness(1);
-  }
-}
-@media (prefers-reduced-motion:reduce){
-  .tile-media .brand-logo-happysocks.is-glinting{animation:none!important}
-}
 
 /* V66 — film titles on hover/focus */
 .tile-title{position:absolute;left:10px;bottom:9px;max-width:calc(100% - 20px);z-index:6;pointer-events:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
@@ -817,20 +790,48 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   width:66%;height:auto;max-width:74%;max-height:28%;
   filter:drop-shadow(0 2px 5px rgba(0,0,0,.34));
 }
-/* Phase offsets only: every logo retains the same 19s / 2-10-2-5s cycle. */
-.tile-media .brand-logo-kth{animation-delay:0s;}
-.tile-media .brand-logo-happysocks{animation-delay:-1.2s,0s;}
-.tile-media .brand-logo-happysocks.is-glinting{animation-delay:-1.2s,0s;}
-.tile-media .brand-logo-nykvarn{animation-delay:-2.5s;}
-.tile-media .brand-logo-ebo{animation-delay:-3.8s;}
-.tile-media .brand-logo-vattenfall{animation-delay:-5.1s;}
-.tile-media .brand-logo-unibet{animation-delay:-6.4s;}
-.tile-media .brand-logo-demokrati{animation-delay:-7.7s;}
-.tile-media .brand-logo-beauty-golf{animation-delay:-9s;}
-.tile-media .brand-logo-nicks{animation-delay:-10.3s;}
-.tile-media .brand-logo-your-mind{animation-delay:-11.6s;}
-.tile-media .brand-logo-art-clinic{animation-delay:-12.9s;}
-.tile-media .brand-logo-skanetrafiken{animation-delay:-14.2s;}
-.tile-media .brand-logo-picadeli{animation-delay:-15.5s;}
-.tile-media .brand-logo-oresundsbron{animation-delay:-16.8s;}
-.tile-media .brand-logo-vaddo{animation-delay:-18.1s;}
+/* Per-tile phase offsets: every overlay uses the exact same 19s / 2-10-2-5s cycle.
+   Each tile gets its own phase, even when two tiles reuse the same logo artwork. */
+.tile[data-id="light"] .brand-logo-overlay{animation-delay:0s;}
+.tile[data-id="music"] .brand-logo-overlay{animation-delay:-1s;}
+.tile[data-id="new06"] .brand-logo-overlay{animation-delay:-2s;}
+.tile[data-id="new10"] .brand-logo-overlay,
+.tile[data-id="new10"] .brand-scrim{animation-delay:-3s;}
+.tile[data-id="new03"] .brand-logo-overlay{animation-delay:-4s;}
+.tile[data-id="wedding"] .brand-logo-overlay{animation-delay:-5s;}
+.tile[data-id="spritfabriken-boe-2"] .brand-logo-overlay{animation-delay:-6s;}
+.tile[data-id="narrative"] .brand-logo-overlay{animation-delay:-7s;}
+.tile[data-id="vimeo-905568898"] .brand-logo-overlay{animation-delay:-8s;}
+.tile[data-id="bts"] .brand-logo-overlay{animation-delay:-9s;}
+.tile[data-id="doc"] .brand-logo-overlay{animation-delay:-10s;}
+.tile[data-id="new09"] .brand-logo-overlay{animation-delay:-11s;}
+.tile[data-id="your-mind-festival"] .brand-logo-overlay{animation-delay:-12s;}
+.tile[data-id="selected"] .brand-logo-overlay{animation-delay:-13s;}
+.tile[data-id="brand"] .brand-logo-overlay{animation-delay:-14s;}
+.tile[data-id="picadeli"] .brand-logo-overlay{animation-delay:-15s;}
+.tile[data-id="commercial"] .brand-logo-overlay{animation-delay:-16s;}
+.tile[data-id="chasing"] .brand-logo-overlay{animation-delay:-17s;}
+.tile[data-id="nordea-facebook-reel"] .brand-logo-overlay{animation-delay:-18s;}
+
+/* Nordea — extracted wordmark from the supplied source image. */
+.tile-media .brand-logo-nordea{width:48%;height:auto;max-width:54%;max-height:22%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.24));}
+
+
+/* V81 — Tele2 (Zeam + Airforestry), Adelis Equity and ZlideOn overlays.
+   Same 19s / 2-10-2-5s opacity-only loop; staggered phase offsets. */
+.tile-media .brand-logo-tele2{
+  width:34%;height:auto;max-width:42%;max-height:30%;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.4));
+}
+.tile-media .brand-logo-adelis{
+  width:58%;height:auto;max-width:66%;max-height:30%;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.3));
+}
+.tile-media .brand-logo-zlideon{
+  width:52%;height:auto;max-width:62%;max-height:34%;
+  filter:drop-shadow(0 2px 6px rgba(0,0,0,.38));
+}
+.tile[data-id="new01"] .brand-logo-overlay{animation-delay:-.5s;}
+.tile[data-id="vimeo-894024734"] .brand-logo-overlay{animation-delay:-5.5s;}
+.tile[data-id="new05"] .brand-logo-overlay{animation-delay:-10.5s;}
+.tile[data-id="new08"] .brand-logo-overlay{animation-delay:-15.5s;}

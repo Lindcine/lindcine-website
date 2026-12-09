@@ -142,7 +142,15 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
                               ? `<img class="brand-logo-overlay brand-logo-oresundsbron" src="oresundsbron-logo-transparent.png" alt="Øresundsbron" loading="lazy" decoding="async">`
                               : project.id === "chasing"
                                 ? `<img class="brand-logo-overlay brand-logo-vaddo" src="vaddo-logo-transparent.png" alt="Väddö Gårdsmejeri" loading="lazy" decoding="async">`
-                                : "";
+                                : project.id === "nordea-facebook-reel"
+                                  ? `<img class="brand-logo-overlay brand-logo-nordea" src="nordea-logo-transparent.png" alt="Nordea" loading="lazy" decoding="async">`
+                                  : ["new01","vimeo-894024734"].includes(project.id)
+                                    ? `<img class="brand-logo-overlay brand-logo-tele2" src="tele2-airforestry-logo-transparent.png" alt="Tele2" loading="lazy" decoding="async">`
+                                    : project.id === "new05"
+                                      ? `<img class="brand-logo-overlay brand-logo-adelis" src="adelis-equity-logo-transparent.png" alt="Adelis Equity" loading="lazy" decoding="async">`
+                                      : project.id === "new08"
+                                        ? `<img class="brand-logo-overlay brand-logo-zlideon" src="zlideon-logo-transparent.png" alt="ZlideOn" loading="lazy" decoding="async">`
+                                        : "";
   const platformData = project.platform
     ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}" data-video-url="${esc(project.video)}"`
     : "";
@@ -1534,40 +1542,3 @@ document.body.insertAdjacentHTML("beforeend", '<svg width="0" height="0" style="
 })();
 
 
-/* V57 — let the Happy Socks mark catch the eye very occasionally.
-   Only a logo instance currently inside the viewport can animate; no tile,
-   poster, or layout dimensions are changed. */
-(function happySocksGlint(){
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let timer = 0;
-  function schedule(){
-    if (reduced.matches || document.hidden) return;
-    timer = window.setTimeout(() => {
-      const vr = viewport.getBoundingClientRect();
-      const candidates = [...document.querySelectorAll(".brand-logo-happysocks")]
-        .filter(logo => {
-          const r = logo.getBoundingClientRect();
-          return r.width > 0 && r.height > 0 &&
-            r.right > vr.left && r.left < vr.right &&
-            r.bottom > vr.top && r.top < vr.bottom;
-        });
-      if (candidates.length) {
-        const logo = candidates[Math.floor(Math.random() * candidates.length)];
-        logo.classList.remove("is-glinting");
-        void logo.offsetWidth;
-        logo.classList.add("is-glinting");
-        logo.addEventListener("animationend", () => logo.classList.remove("is-glinting"), {once:true});
-      }
-      schedule();
-    }, 9000 + Math.random() * 16000);
-  }
-  document.addEventListener("visibilitychange", () => {
-    window.clearTimeout(timer);
-    if (!document.hidden) schedule();
-  });
-  if (!reduced.matches) schedule();
-  reduced.addEventListener?.("change", () => {
-    window.clearTimeout(timer);
-    if (!reduced.matches) schedule();
-  });
-})();
