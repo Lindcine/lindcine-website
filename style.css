@@ -699,6 +699,13 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile-media .brand-logo-nykvarn{width:48%;height:auto;max-width:70%;max-height:52%;filter:drop-shadow(0 1px 3px rgba(0,0,0,.28));}
 .tile-media .brand-logo-ebo{width:auto;height:64%;max-width:42%;max-height:70%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.32));}
 .tile-media .brand-logo-vattenfall{width:46.8%;height:auto;max-width:51.6%;max-height:42%;filter:drop-shadow(0 1px 3px rgba(0,0,0,.28));}
+.tile-media .brand-logo-unibet{width:62%;height:auto;max-width:70%;max-height:48%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.32));}
+.tile-media .brand-logo-demokrati{width:82%;height:auto;max-width:86%;max-height:40%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.28));}
+.tile-media .brand-logo-beauty-golf{width:52%;height:auto;max-width:58%;max-height:52%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5));}
+.tile-media .brand-logo-nicks{width:58%;height:auto;max-width:68%;max-height:42%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.38));}
+.tile-media .brand-logo-your-mind{width:76%;height:auto;max-width:84%;max-height:34%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.38));}
+.tile-media .brand-logo-art-clinic{width:43%;height:auto;max-width:50%;max-height:34%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.28));}
+.tile-media .brand-logo-skanetrafiken{width:66%;height:auto;max-width:74%;max-height:28%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.34));}
 
 
 /* V54 — header navigation: one glass pill, four equal buttons, a gold ring that follows your position */
@@ -779,3 +786,19 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   .island > .info-copy h1,.island > .info-copy h2{font-size:30px!important;margin:0}
   .island > .info-copy p{font-size:12px!important;line-height:1.45;margin:0 0 4px}
 }
+
+
+/* V78 — stagger each brand mark's 19s opacity loop so the mosaic feels less synchronized.
+   Negative delays place each logo at a different point in the same 2s/10s/2s/5s cycle. */
+.tile-media .brand-logo-kth{animation-delay:-1.4s;}
+.tile-media .brand-logo-happysocks{animation-delay:-3.1s,0s;}
+.tile-media .brand-logo-nykvarn{animation-delay:-4.8s;}
+.tile-media .brand-logo-ebo{animation-delay:-6.2s;}
+.tile-media .brand-logo-vattenfall{animation-delay:-7.9s;}
+.tile-media .brand-logo-unibet{animation-delay:-9.3s;}
+.tile-media .brand-logo-demokrati{animation-delay:-10.8s;}
+.tile-media .brand-logo-beauty-golf{animation-delay:-12.4s;}
+.tile-media .brand-logo-nicks{animation-delay:-13.7s;}
+.tile-media .brand-logo-your-mind{animation-delay:-15.1s;}
+.tile-media .brand-logo-art-clinic{animation-delay:-16.6s;}
+.tile-media .brand-logo-skanetrafiken{animation-delay:-5.5s;}

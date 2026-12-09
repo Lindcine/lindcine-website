@@ -122,7 +122,21 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
           ? `<img class="brand-logo-overlay brand-logo-ebo" src="ebo-logo-white.png" alt="EBO" loading="lazy" decoding="async">`
           : project.id === "narrative"
             ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.png" alt="Vattenfall" loading="lazy" decoding="async">`
-            : "";
+            : project.id === "vimeo-905568898"
+              ? `<img class="brand-logo-overlay brand-logo-unibet" src="unibet-logo-transparent.png" alt="Unibet" loading="lazy" decoding="async">`
+              : project.id === "bts"
+                ? `<img class="brand-logo-overlay brand-logo-demokrati" src="demokrati-pagar-logo-transparent.png" alt="Demokrati Pågår" loading="lazy" decoding="async">`
+                : project.id === "doc"
+                  ? `<img class="brand-logo-overlay brand-logo-beauty-golf" src="beauty-of-golf-logo-transparent.png" alt="The Beauty of Golf" loading="lazy" decoding="async">`
+                  : project.id === "new09"
+                    ? `<img class="brand-logo-overlay brand-logo-nicks" src="nicks-logo-transparent.png" alt="Nick's" loading="lazy" decoding="async">`
+                    : project.id === "your-mind-festival"
+                      ? `<img class="brand-logo-overlay brand-logo-your-mind" src="your-mind-festival-logo-transparent.png" alt="Your Mind — The Wellness Festival" loading="lazy" decoding="async">`
+                      : project.id === "selected"
+                        ? `<img class="brand-logo-overlay brand-logo-art-clinic" src="art-clinic-logo-transparent.png" alt="Art Clinic" loading="lazy" decoding="async">`
+                        : project.id === "brand"
+                          ? `<img class="brand-logo-overlay brand-logo-skanetrafiken" src="skanetrafiken-wordmark-transparent.png" alt="Skånetrafiken" loading="lazy" decoding="async">`
+                          : "";
   const platformData = project.platform
     ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}" data-video-url="${esc(project.video)}"`
     : "";
