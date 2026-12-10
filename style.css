@@ -906,3 +906,25 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   filter:none!important;
 }
 .brand-logo-beauty-golf{filter:none!important;}
+
+
+/* V100 — newly supplied client marks. Preserve the shared poster-only fade and hide-on-play behaviour. */
+.tile-media .brand-logo-unjo{width:52%;height:auto;max-width:62%;max-height:34%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.38));}
+.tile-media .brand-logo-ramudden{width:58%;height:auto;max-width:68%;max-height:32%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.3));}
+.tile-media .brand-logo-region{width:52%;height:auto;max-width:60%;max-height:36%;filter:drop-shadow(0 1px 3px rgba(255,255,255,.42)) drop-shadow(0 1px 3px rgba(0,0,0,.22));}
+.tile-media .brand-logo-nacka{width:58%;height:auto;max-width:66%;max-height:36%;filter:drop-shadow(0 2px 5px rgba(0,0,0,.42));}
+.tile-media .brand-logo-amazon{width:46%;height:auto;max-width:54%;max-height:34%;filter:none;}
+.tile-media .brand-logo-envigas{width:48%;height:auto;max-width:56%;max-height:34%;filter:drop-shadow(0 0 4px rgba(255,255,255,.22)) drop-shadow(0 2px 4px rgba(0,0,0,.28));}
+.tile[data-id="unjo-861204169"] .brand-logo-overlay{animation-delay:-.75s;}
+.tile[data-id="ramudden-835713045"] .brand-logo-overlay{animation-delay:-1.75s;}
+.tile[data-id="vattenfall-824733715"] .brand-logo-overlay{animation-delay:-2.75s;}
+.tile[data-id="region-jonkoping-801621174"] .brand-logo-overlay{animation-delay:-3.75s;}
+.tile[data-id="region-jonkoping-801621072"] .brand-logo-overlay{animation-delay:-4.75s;}
+.tile[data-id="region-jonkoping-801621118"] .brand-logo-overlay{animation-delay:-5.75s;}
+.tile[data-id="nacka-801634057"] .brand-logo-overlay{animation-delay:-6.75s;}
+.tile[data-id="vattenfall-byggavfall-798749655"] .brand-logo-overlay{animation-delay:-7.75s;}
+.tile[data-id="amazon-aarke-748037788"] .brand-logo-overlay{animation-delay:-8.75s;}
+.tile[data-id="amazon-linum-748037882"] .brand-logo-overlay{animation-delay:-9.75s;}
+.tile[data-id="amazon-mr-bear-748037928"] .brand-logo-overlay{animation-delay:-10.75s;}
+.tile[data-id="envigas-748036968"] .brand-logo-overlay{animation-delay:-11.75s;}
+.tile[data-id="kth-innovation-award-693091583"] .brand-logo-overlay{animation-delay:-12.75s;}

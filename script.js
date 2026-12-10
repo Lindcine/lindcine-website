@@ -1,4 +1,4 @@
-/* LINDCINE v56 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
+/* LINDCINE v101 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -31,6 +31,20 @@ const projects = [
   {id:"new05",title:"Adelis Equity",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"adelis-puuilo-poster.webp"},
   {id:"new12",title:"Adelis Equity — Interview",ratio:"16-9",platform:"youtube",videoId:"_ETUCknhvoU",video:"https://www.youtube.com/watch?v=_ETUCknhvoU",image:"adelis-interview-poster.webp"},
   {id:"new13",title:"Adelis Equity — Film 2",ratio:"16-9",platform:"youtube",videoId:"cuWWcfcdWY0",video:"https://www.youtube.com/watch?v=cuWWcfcdWY0",image:"adelis-countryside-poster.webp"},
+  {id:"unjo-861204169",title:"Unjo",ratio:"16-9",platform:"vimeo",videoId:"861204169",video:"https://vimeo.com/861204169",image:"unjo-poster.webp"},
+  {id:"ramudden-835713045",title:"Ramudden",ratio:"16-9",platform:"vimeo",videoId:"835713045",video:"https://vimeo.com/835713045",image:"ramudden-poster.webp"},
+  {id:"vattenfall-824733715",title:"Vattenfall",ratio:"16-9",platform:"vimeo",videoId:"824733715",video:"https://vimeo.com/824733715",image:"vattenfall-second-poster.webp"},
+  {id:"region-jonkoping-801621174",title:"Region Jönköpings län",ratio:"16-9",platform:"vimeo",videoId:"801621174",video:"https://vimeo.com/801621174",image:"region-jonkoping-1-poster.webp"},
+  {id:"region-jonkoping-801621072",title:"Region Jönköpings län",ratio:"16-9",platform:"vimeo",videoId:"801621072",video:"https://vimeo.com/801621072",image:"region-jonkoping-2-poster.webp"},
+  {id:"region-jonkoping-801621118",title:"Region Jönköpings län",ratio:"16-9",platform:"vimeo",videoId:"801621118",video:"https://vimeo.com/801621118",image:"region-jonkoping-3-poster.webp"},
+  {id:"nacka-801634057",title:"Nacka Kommun",ratio:"16-9",platform:"vimeo",videoId:"801634057",video:"https://vimeo.com/801634057",image:"nacka-kommun-poster.webp"},
+  {id:"vattenfall-byggavfall-798749655",title:"Vattenfall — Byggavfall",ratio:"16-9",platform:"vimeo",videoId:"798749655",video:"https://vimeo.com/798749655",image:"vattenfall-byggavfall-poster.webp"},
+  {id:"vattenfall-the-grid-798749672",title:"Vattenfall — The Grid",ratio:"16-9",platform:"vimeo",videoId:"798749672",video:"https://vimeo.com/798749672",image:"vattenfall-the-grid-poster.webp"},
+  {id:"amazon-aarke-748037788",title:"Amazon — Aarke",ratio:"16-9",platform:"vimeo",videoId:"748037788",video:"https://vimeo.com/748037788",image:"amazon-aarke-poster.webp"},
+  {id:"amazon-linum-748037882",title:"Amazon — Linum",ratio:"16-9",platform:"vimeo",videoId:"748037882",video:"https://vimeo.com/748037882",image:"amazon-linum-poster.webp"},
+  {id:"amazon-mr-bear-748037928",title:"Amazon — Mr Bear Family",ratio:"16-9",platform:"vimeo",videoId:"748037928",video:"https://vimeo.com/748037928",image:"amazon-mr-bear-family-poster.webp"},
+  {id:"envigas-748036968",title:"Envigas",ratio:"16-9",platform:"vimeo",videoId:"748036968",video:"https://vimeo.com/748036968",image:"envigas-poster.webp"},
+  {id:"kth-innovation-award-693091583",title:"KTH — Innovation Award",ratio:"16-9",platform:"vimeo",videoId:"693091583",video:"https://vimeo.com/693091583",image:"kth-innovation-award-poster.webp"},
   {id:"new06",title:"Osäker Framtid",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"osaker-framtid-poster.webp",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
   {id:"new07",title:"Welcome to Terracorp",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
   {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.webp"},
@@ -115,7 +129,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
     : project.preview
       ? `<video class="hover-video local-preview" muted loop playsinline preload="none" ${project.previewPoster ? `poster="${esc(project.previewPoster)}"` : ""} data-src="${esc(project.preview)}"></video>`
       : "";
-  const brandOverlay = ["light","music","new06","new04"].includes(project.id)
+  const brandOverlay = ["light","music","new06","new04","kth-innovation-award-693091583"].includes(project.id)
     ? `<img class="brand-logo-overlay brand-logo-kth" src="kth-oscar-logo-navy.png" alt="KTH Vetenskap och Konst" loading="lazy" decoding="async">`
     : project.id === "new10"
       ? `<span class="brand-scrim" aria-hidden="true"></span><img class="brand-logo-overlay brand-logo-happysocks" src="happy-socks-logo-white.png" alt="Happy Socks" loading="lazy" decoding="async">`
@@ -153,7 +167,21 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
                                       ? `<img class="brand-logo-overlay brand-logo-adelis" src="adelis-equity-logo-transparent.png" alt="Adelis Equity" loading="lazy" decoding="async">`
                                       : project.id === "new08"
                                         ? `<img class="brand-logo-overlay brand-logo-zlideon" src="zlideon-logo-transparent.png" alt="ZlideOn" loading="lazy" decoding="async">`
-                                        : "";
+                                        : project.id === "unjo-861204169"
+                                          ? `<img class="brand-logo-overlay brand-logo-unjo" src="unjo-logo-transparent.png" alt="Unjo" loading="lazy" decoding="async">`
+                                          : project.id === "ramudden-835713045"
+                                            ? `<img class="brand-logo-overlay brand-logo-ramudden" src="ramudden-logo-transparent.png" alt="Ramudden" loading="lazy" decoding="async">`
+                                            : ["vattenfall-824733715","vattenfall-byggavfall-798749655","vattenfall-the-grid-798749672"].includes(project.id)
+                                              ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.png" alt="Vattenfall" loading="lazy" decoding="async">`
+                                              : ["region-jonkoping-801621174","region-jonkoping-801621072","region-jonkoping-801621118"].includes(project.id)
+                                                ? `<img class="brand-logo-overlay brand-logo-region" src="region-jonkoping-logo-transparent.png" alt="Region Jönköpings län" loading="lazy" decoding="async">`
+                                                : project.id === "nacka-801634057"
+                                                  ? `<img class="brand-logo-overlay brand-logo-nacka" src="nacka-kommun-logo-white-transparent.png" alt="Nacka Kommun" loading="lazy" decoding="async">`
+                                                  : ["amazon-aarke-748037788","amazon-linum-748037882","amazon-mr-bear-748037928"].includes(project.id)
+                                                    ? `<img class="brand-logo-overlay brand-logo-amazon" src="amazon-logo-transparent-shadow.png" alt="Amazon" loading="lazy" decoding="async">`
+                                                    : project.id === "envigas-748036968"
+                                                      ? `<img class="brand-logo-overlay brand-logo-envigas" src="envigas-logo-transparent.png" alt="Envigas" loading="lazy" decoding="async">`
+                                                      : "";
   const platformData = project.platform
     ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}" data-video-url="${esc(project.video)}"`
     : "";
@@ -208,7 +236,7 @@ let seed = getLayoutSeed();
 const SEED0 = seed;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 // One complete ratio cycle mirrors the actual catalogue. This is shared by
-// the whole first world, so all 35 projects can be placed once before a cycle
+// the whole first world, so all catalogue projects can be placed once before a cycle
 // repeats, including all four square films (not just Höstprommis).
 const ratioPattern = (() => {
   let base = projects.map(p => p.ratio).filter(r => TILE_RATIOS[r]);
@@ -589,7 +617,11 @@ const RELATED_GROUPS = {
   bts:"democracy", campaign:"democracy", events:"democracy",          // Riksdag / democracy films
   wedding:"spritfabriken", "spritfabriken-boe-2":"spritfabriken",     // same EBO logo
   new01:"tele2", "vimeo-894024734":"tele2",                           // both Tele2-branded thumbnails
-  light:"kth", music:"kth", new06:"kth",                              // KTH films
+  light:"kth", music:"kth", new06:"kth", new04:"kth", "kth-innovation-award-693091583":"kth",
+  narrative:"vattenfall", "vattenfall-824733715":"vattenfall", "vattenfall-byggavfall-798749655":"vattenfall", "vattenfall-the-grid-798749672":"vattenfall",
+  "region-jonkoping-801621174":"region-jonkoping", "region-jonkoping-801621072":"region-jonkoping", "region-jonkoping-801621118":"region-jonkoping",
+  "amazon-aarke-748037788":"amazon", "amazon-linum-748037882":"amazon", "amazon-mr-bear-748037928":"amazon",
+  new05:"adelis", new12:"adelis", new13:"adelis",
   commercial:"music-video", "ll-fest":"music-video"                   // concert / stage footage
 };
 const groupOf = id => RELATED_GROUPS[id] || id;
