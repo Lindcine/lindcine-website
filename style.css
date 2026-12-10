@@ -834,6 +834,8 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile[data-id="new01"] .brand-logo-overlay{animation-delay:-.5s;}
 .tile[data-id="vimeo-894024734"] .brand-logo-overlay{animation-delay:-5.5s;}
 .tile[data-id="new05"] .brand-logo-overlay{animation-delay:-10.5s;}
+.tile[data-id="new12"] .brand-logo-overlay{animation-delay:-2.5s;}
+.tile[data-id="new13"] .brand-logo-overlay{animation-delay:-7.5s;}
 .tile[data-id="new08"] .brand-logo-overlay{animation-delay:-15.5s;}
 
 /* V85 — paused until the tile / section is near the screen (see watchVisibility) */

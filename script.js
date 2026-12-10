@@ -28,6 +28,8 @@ const projects = [
   {id:"vimeo-894024734",title:"Airforestry",ratio:"16-9",platform:"vimeo",videoId:"894024734",video:"https://vimeo.com/894024734",image:"project06-poster.webp"},
   {id:"picadeli",title:"Picadeli",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"picadeli-poster.webp"},
   {id:"new05",title:"Adelis Equity",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"adelis-puuilo-poster.webp"},
+  {id:"new12",title:"Adelis Equity — Interview",ratio:"16-9",platform:"youtube",videoId:"_ETUCknhvoU",video:"https://www.youtube.com/watch?v=_ETUCknhvoU",image:"adelis-interview-poster.webp"},
+  {id:"new13",title:"Adelis Equity — Film 2",ratio:"16-9",platform:"youtube",videoId:"cuWWcfcdWY0",video:"https://www.youtube.com/watch?v=cuWWcfcdWY0",image:"adelis-countryside-poster.webp"},
   {id:"new06",title:"Osäker Framtid",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"osaker-framtid-poster.webp",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
   {id:"new07",title:"Welcome to Terracorp",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
   {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.webp"},
@@ -146,7 +148,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
                                   ? `<img class="brand-logo-overlay brand-logo-nordea" src="nordea-logo-transparent.png" alt="Nordea" loading="lazy" decoding="async">`
                                   : ["new01","vimeo-894024734"].includes(project.id)
                                     ? `<img class="brand-logo-overlay brand-logo-tele2" src="tele2-airforestry-logo-transparent.png" alt="Tele2" loading="lazy" decoding="async">`
-                                    : project.id === "new05"
+                                    : ["new05","new12","new13"].includes(project.id)
                                       ? `<img class="brand-logo-overlay brand-logo-adelis" src="adelis-equity-logo-transparent.png" alt="Adelis Equity" loading="lazy" decoding="async">`
                                       : project.id === "new08"
                                         ? `<img class="brand-logo-overlay brand-logo-zlideon" src="zlideon-logo-transparent.png" alt="ZlideOn" loading="lazy" decoding="async">`
@@ -205,7 +207,7 @@ let seed = getLayoutSeed();
 const SEED0 = seed;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 // One complete ratio cycle mirrors the actual catalogue. This is shared by
-// the whole first world, so all 34 projects can be placed once before a cycle
+// the whole first world, so all 35 projects can be placed once before a cycle
 // repeats, including all four square films (not just Höstprommis).
 const ratioPattern = (() => {
   let base = projects.map(p => p.ratio).filter(r => TILE_RATIOS[r]);
