@@ -879,3 +879,15 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   filter:none!important;
 }
 .brand-logo-beauty-golf{filter:none!important;}
+
+
+/* V89 — Bro Hof Slott: larger horizontal oval under the wordmark,
+   very low opacity and an extra-wide feather. No outline or drop-shadow. */
+.tile-media .brand-logo-beauty-golf{
+  width:40%!important;
+  max-width:44%!important;
+  max-height:40%!important;
+  height:auto!important;
+  filter:none!important;
+}
+.brand-logo-beauty-golf{filter:none!important;}
