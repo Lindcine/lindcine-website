@@ -112,7 +112,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
     : project.preview
       ? `<video class="hover-video local-preview" muted loop playsinline preload="none" ${project.previewPoster ? `poster="${esc(project.previewPoster)}"` : ""} data-src="${esc(project.preview)}"></video>`
       : "";
-  const brandOverlay = ["light","music","new06"].includes(project.id)
+  const brandOverlay = ["light","music","new06","new04"].includes(project.id)
     ? `<img class="brand-logo-overlay brand-logo-kth" src="kth-oscar-logo-navy.png" alt="KTH Vetenskap och Konst" loading="lazy" decoding="async">`
     : project.id === "new10"
       ? `<span class="brand-scrim" aria-hidden="true"></span><img class="brand-logo-overlay brand-logo-happysocks" src="happy-socks-logo-white.png" alt="Happy Socks" loading="lazy" decoding="async">`
