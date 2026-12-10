@@ -646,11 +646,21 @@ function distributeRemainingFilms(world) {
     if (!pool.length) throw new Error(`No project supplied for tile ratio ${ratio}`);
     // Every film in a ratio gets floor(slots/films) tiles. The remainder goes
     // to the priority films first, so nothing is repeated more than necessary.
-    const base = Math.floor(ratioSlots.length / pool.length), extra = ratioSlots.length % pool.length;
-    const byPriority = pool.slice().sort((a, b) => rank(a.id) - rank(b.id) || rand() - .5);
+    // The Beauty of Golf is a signature project: show it only once per run.
+    // Allocate the remaining slots among the other films of the same ratio.
+    const pinned = ratioSlots.filter(s => s.pinned);
+    const pinnedDocCount = pinned.filter(s => s.project.id === "doc").length;
+    const pinnedOther = pinned.filter(s => s.project.id !== "doc");
+    const docNeedsCopy = pinnedDocCount === 0;
+    const fillCount = ratioSlots.length - pinnedDocCount - (docNeedsCopy ? 1 : 0);
+    const eligiblePool = pool.filter(p => p.id !== "doc");
+    const byPriority = eligiblePool.slice().sort((a, b) => rank(a.id) - rank(b.id) || rand() - .5);
+    const base = eligiblePool.length ? Math.floor(fillCount / eligiblePool.length) : 0;
+    const extra = eligiblePool.length ? fillCount % eligiblePool.length : 0;
     const copies = [];
     byPriority.forEach((p, i) => { for (let k = 0; k < base + (i < extra ? 1 : 0); k++) copies.push(p); });
-    ratioSlots.filter(s => s.pinned).forEach(s => { const at = copies.findIndex(p => p.id === s.project.id); if (at >= 0) copies.splice(at, 1); });
+    if (docNeedsCopy) copies.push(pool.find(p => p.id === "doc"));
+    pinnedOther.forEach(s => { const at = copies.findIndex(p => p.id === s.project.id); if (at >= 0) copies.splice(at, 1); });
     // The big hero tiles are reserved for the priority films, shared out as evenly as possible.
     const heroUse = new Map();
     ratioSlots.filter(s => s.pinned && s.hero).forEach(s => heroUse.set(s.project.id, (heroUse.get(s.project.id) || 0) + 1));
@@ -785,7 +795,7 @@ function segHTML(s) {
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v1";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v2";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),

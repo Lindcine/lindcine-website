@@ -891,3 +891,15 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   filter:none!important;
 }
 .brand-logo-beauty-golf{filter:none!important;}
+
+
+/* V90 — Bro Hof: subtle oval lift embedded in the transparent logo asset;
+   no visible panel boundary, outline or drop-shadow. */
+.tile-media .brand-logo-beauty-golf{
+  width:40%!important;
+  max-width:44%!important;
+  max-height:40%!important;
+  height:auto!important;
+  filter:none!important;
+}
+.brand-logo-beauty-golf{filter:none!important;}
