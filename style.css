@@ -858,3 +858,14 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile[data-id="new07"]:hover .tile-media .tile-poster{
   transform:scale(1.22);
 }
+
+
+/* V87 — Bro Hof Slott: reduce the complete crest + wordmark lockup by ~40%.
+   Keep the lettering true black; use only a very restrained soft halo. */
+.tile-media .brand-logo-beauty-golf{
+  width:40%!important;
+  max-width:44%!important;
+  max-height:40%!important;
+  height:auto!important;
+  filter:drop-shadow(0 0 2px rgba(255,255,255,.16))!important;
+}
