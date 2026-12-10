@@ -869,3 +869,13 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   height:auto!important;
   filter:drop-shadow(0 0 2px rgba(255,255,255,.16))!important;
 }
+
+
+/* V88 — Bro Hof Slott: crisp black wordmark, no white outline.
+   A broad 10% feathered white rounded panel is built into the transparent logo asset
+   behind the lettering only; preserve V87's reduced logo scale. */
+.tile-media .brand-logo-beauty-golf{
+  width:40%!important; max-width:44%!important; max-height:40%!important; height:auto!important;
+  filter:none!important;
+}
+.brand-logo-beauty-golf{filter:none!important;}
