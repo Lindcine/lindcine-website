@@ -650,9 +650,11 @@ function distributeRemainingFilms(world) {
     // Allocate the remaining slots among the other films of the same ratio.
     const pinned = ratioSlots.filter(s => s.pinned);
     const pinnedDocCount = pinned.filter(s => s.project.id === "doc").length;
-    const docNeedsCopy = pinnedDocCount === 0;
-    // Fill exactly the unpinned slots. Pinned films are already placed, so
-    // they must not be subtracted a second time from the copy pool.
+    // The Beauty of Golf belongs only to the 2.35:1 pool. Do not try to add
+    // it to other aspect ratios, or an undefined project can abort rendering.
+    const docProject = pool.find(p => p.id === "doc");
+    const docNeedsCopy = Boolean(docProject && pinnedDocCount === 0);
+    // Fill exactly the unpinned slots. Pinned films are already placed.
     const fillCount = ratioSlots.length - pinned.length - (docNeedsCopy ? 1 : 0);
     const eligiblePool = pool.filter(p => p.id !== "doc");
     const byPriority = eligiblePool.slice().sort((a, b) => rank(a.id) - rank(b.id) || rand() - .5);
@@ -660,7 +662,7 @@ function distributeRemainingFilms(world) {
     const extra = eligiblePool.length ? fillCount % eligiblePool.length : 0;
     const copies = [];
     byPriority.forEach((p, i) => { for (let k = 0; k < base + (i < extra ? 1 : 0); k++) copies.push(p); });
-    if (docNeedsCopy) copies.push(pool.find(p => p.id === "doc"));
+    if (docNeedsCopy) copies.push(docProject);
     // The big hero tiles are reserved for the priority films, shared out as evenly as possible.
     const heroUse = new Map();
     ratioSlots.filter(s => s.pinned && s.hero).forEach(s => heroUse.set(s.project.id, (heroUse.get(s.project.id) || 0) + 1));
@@ -674,7 +676,11 @@ function distributeRemainingFilms(world) {
       heroUse.set(pick.id, (heroUse.get(pick.id) || 0) + 1);
     }
     for (let i = copies.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [copies[i], copies[j]] = [copies[j], copies[i]]; }
-    ratioSlots.filter(s => !s.pinned && !s.heroLocked).forEach(s => { s.project = copies.pop(); });
+    const remainingSlots = ratioSlots.filter(s => !s.pinned && !s.heroLocked);
+    if (copies.length !== remainingSlots.length || copies.some(p => !p)) {
+      throw new Error(`Tile assignment mismatch for ${ratio}: ${copies.length} projects for ${remainingSlots.length} slots`);
+    }
+    remainingSlots.forEach(s => { s.project = copies.pop(); });
   }
 
   // Distances around the loop (a little weight on vertical offset).
@@ -795,7 +801,7 @@ function segHTML(s) {
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v3";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v4";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
