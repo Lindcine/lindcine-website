@@ -29,7 +29,7 @@ const projects = [
   {id:"picadeli",title:"Picadeli",ratio:"16-9",platform:"youtube",videoId:"7bjct80YFVU",video:"https://www.youtube.com/watch?v=7bjct80YFVU",image:"picadeli-poster.webp"},
   {id:"new05",title:"Adelis Equity",ratio:"16-9",platform:"youtube",videoId:"rEvU1r6oW34",video:"https://www.youtube.com/watch?v=rEvU1r6oW34",image:"adelis-puuilo-poster.webp"},
   {id:"new06",title:"Osäker Framtid",ratio:"16-9",platform:"youtube",videoId:"SRKoVi9C5b8",video:"https://www.youtube.com/watch?v=SRKoVi9C5b8",image:"osaker-framtid-poster.webp",fallbackImage:"https://img.youtube.com/vi/SRKoVi9C5b8/hqdefault.jpg"},
-  {id:"new07",title:"Project 07",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
+  {id:"new07",title:"Welcome to Terracorp",ratio:"2-35",platform:"youtube",videoId:"Zq7xl2nZD2M",video:"https://www.youtube.com/watch?v=Zq7xl2nZD2M",image:"https://img.youtube.com/vi/Zq7xl2nZD2M/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/Zq7xl2nZD2M/hqdefault.jpg"},
   {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.webp"},
   {id:"new09",title:"NICK’S",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"nicks-poster.webp"},
   {id:"new10",title:"Happy Socks",ratio:"16-9",platform:"youtube",videoId:"lcQXgpyjHrw",video:"https://www.youtube.com/watch?v=lcQXgpyjHrw",image:"https://img.youtube.com/vi/lcQXgpyjHrw/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/lcQXgpyjHrw/hqdefault.jpg"},
@@ -782,7 +782,7 @@ function segHTML(s) {
 // Geometry is shared for a seamless loop, but each repeated world run gets
 // its own project assignment. This prevents identical thumbnail patterns at
 // the loop seam and gives the visible viewport a much larger unique pool.
-// V83 — remember the finished layout (geometry + which film sits in which tile).
+// V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
 const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v1";
@@ -1525,7 +1525,7 @@ function playIntro() {
   });
 }
 
-// V83 — logo fades and the info-section atmosphere only run while on screen.
+// V85 — logo fades and the info-section atmosphere only run while on screen.
 // Several hundred CSS animations used to tick all the time, even far off-screen.
 function watchVisibility() {
   if (!("IntersectionObserver" in window)) { track.querySelectorAll(".tile, .island").forEach(n => n.classList.add("is-on")); return; }

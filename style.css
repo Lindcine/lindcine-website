@@ -836,8 +836,25 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile[data-id="new05"] .brand-logo-overlay{animation-delay:-10.5s;}
 .tile[data-id="new08"] .brand-logo-overlay{animation-delay:-15.5s;}
 
-/* V83 — paused until the tile / section is near the screen (see watchVisibility) */
+/* V85 — paused until the tile / section is near the screen (see watchVisibility) */
 .tile:not(.is-on) .brand-logo-overlay,
 .tile:not(.is-on) .brand-scrim,
 .island:not(.is-on) .info-backdrop::after,
 .island:not(.is-on) > .info-copy::after{animation-play-state:paused!important}
+
+/* V85: restrained white halo for Bro Hof Slott overlay */
+.brand-logo-beauty-golf {
+  filter: drop-shadow(0 0 2px rgba(255,255,255,.82))
+          drop-shadow(0 0 5px rgba(255,255,255,.34));
+}
+
+
+/* V86 — Welcome to Terracorp: gently enlarge the source frame to crop
+   any letterboxing embedded in the thumbnail, without changing tile geometry. */
+.tile[data-id="new07"] .tile-media .tile-poster{
+  transform:scale(1.18);
+  object-position:50% 50%;
+}
+.tile[data-id="new07"]:hover .tile-media .tile-poster{
+  transform:scale(1.22);
+}
