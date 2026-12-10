@@ -127,8 +127,8 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
             ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.png" alt="Vattenfall" loading="lazy" decoding="async">`
             : project.id === "vimeo-905568898"
               ? `<img class="brand-logo-overlay brand-logo-unibet" src="unibet-logo-transparent.png" alt="Unibet" loading="lazy" decoding="async">`
-              : project.id === "bts"
-                ? `<img class="brand-logo-overlay brand-logo-demokrati" src="demokrati-pagar-logo-transparent.png" alt="Demokrati Pågår" loading="lazy" decoding="async">`
+              : ["bts","campaign"].includes(project.id)
+                ? `<img class="brand-logo-overlay brand-logo-demokrati" src="demokrati-pagar-logo-transparent.png" alt="Sveriges Riksdag" loading="lazy" decoding="async">`
                 : project.id === "doc"
                   ? `<img class="brand-logo-overlay brand-logo-beauty-golf" src="beauty-of-golf-logo-transparent.png" alt="The Beauty of Golf" loading="lazy" decoding="async">`
                   : project.id === "new09"
