@@ -835,3 +835,9 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile[data-id="vimeo-894024734"] .brand-logo-overlay{animation-delay:-5.5s;}
 .tile[data-id="new05"] .brand-logo-overlay{animation-delay:-10.5s;}
 .tile[data-id="new08"] .brand-logo-overlay{animation-delay:-15.5s;}
+
+/* V83 — paused until the tile / section is near the screen (see watchVisibility) */
+.tile:not(.is-on) .brand-logo-overlay,
+.tile:not(.is-on) .brand-scrim,
+.island:not(.is-on) .info-backdrop::after,
+.island:not(.is-on) > .info-copy::after{animation-play-state:paused!important}

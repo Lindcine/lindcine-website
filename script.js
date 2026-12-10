@@ -202,6 +202,7 @@ function getLayoutSeed() {
   return next;
 }
 let seed = getLayoutSeed();
+const SEED0 = seed;
 const rand = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 // One complete ratio cycle mirrors the actual catalogue. This is shared by
 // the whole first world, so all 34 projects can be placed once before a cycle
@@ -781,7 +782,22 @@ function segHTML(s) {
 // Geometry is shared for a seamless loop, but each repeated world run gets
 // its own project assignment. This prevents identical thumbnail patterns at
 // the loop seam and gives the visible viewport a much larger unique pool.
-const planPool = buildPlanPool();
+// V83 — remember the finished layout (geometry + which film sits in which tile).
+// It is keyed on the saved seed, the screen shape, the film catalogue and the
+// script version, so any change to those quietly rebuilds it from scratch.
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v1";
+const layoutTag = () => [
+  SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
+  projects.map(p => p.id + p.ratio).join(","),
+  (document.currentScript && document.currentScript.src.split("?")[1]) || "dev"
+].join("|");
+let cachedLayout = null;
+try {
+  const raw = window.localStorage.getItem(LAYOUT_CACHE_KEY);
+  const parsed = raw && JSON.parse(raw);
+  if (parsed && parsed.tag === layoutTag() && parsed.plan && Array.isArray(parsed.ids)) cachedLayout = parsed;
+} catch (_) {}
+let planPool = cachedLayout ? [cachedLayout.plan] : buildPlanPool();
 let plan = planPool[0];
 function buildRunHTML() {
   // Assign the priority catalogue first to the middle band around the showreel.
@@ -797,8 +813,25 @@ const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRun
 
 
 
+function renderFromCache() {
+  track.innerHTML = renderRun(1);
+  const world = collectWorldSlots(track.firstElementChild);
+  const byId = new Map(projects.map(p => [p.id, p]));
+  if (world.slots.length !== cachedLayout.ids.length || cachedLayout.ids.some(id => !byId.has(id))) return false;
+  world.slots.forEach((s, i) => { s.project = byId.get(cachedLayout.ids[i]); });
+  const ids = commitWorldAssignment(world);
+  track.insertAdjacentHTML("afterbegin", renderRun(0));
+  track.insertAdjacentHTML("beforeend", renderRun(2));
+  track.querySelectorAll('.world-run[data-copy="0"], .world-run[data-copy="2"]').forEach(run => applyAssignmentToRun(run, ids));
+  return true;
+}
 function render() {
   validateProjectCatalogue();
+  if (cachedLayout) {
+    try { if (renderFromCache()) return; } catch (_) {}
+    // Cache did not fit this page: rebuild everything the normal way.
+    cachedLayout = null; planPool = buildPlanPool(); plan = planPool[0]; track.innerHTML = "";
+  }
   // Find a layout where all priority films fit around the showreel on the
   // first screen (needs a couple of 2.35:1 tiles and a square tile in view).
   let world = null, best = null;
@@ -822,6 +855,7 @@ function render() {
   track.insertAdjacentHTML("afterbegin", renderRun(0));
   track.insertAdjacentHTML("beforeend", renderRun(2));
   track.querySelectorAll('.world-run[data-copy="0"], .world-run[data-copy="2"]').forEach(run => applyAssignmentToRun(run, ids));
+  try { window.localStorage.setItem(LAYOUT_CACHE_KEY, JSON.stringify({tag: layoutTag(), plan, ids})); } catch (_) {}
   const counts = {};
   ids.forEach(id => counts[id] = (counts[id] || 0) + 1);
   console.info("LINDCINE wall:", {tiles: ids.length, films: Object.keys(counts).length, copiesPerFilm: [Math.min(...Object.values(counts)), Math.max(...Object.values(counts))]});
@@ -1491,8 +1525,19 @@ function playIntro() {
   });
 }
 
+// V83 — logo fades and the info-section atmosphere only run while on screen.
+// Several hundred CSS animations used to tick all the time, even far off-screen.
+function watchVisibility() {
+  if (!("IntersectionObserver" in window)) { track.querySelectorAll(".tile, .island").forEach(n => n.classList.add("is-on")); return; }
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => e.target.classList.toggle("is-on", e.isIntersecting));
+  }, {root: viewport, rootMargin: "0px 300px 0px 300px"});
+  track.querySelectorAll(".tile, .island").forEach(n => io.observe(n));
+}
+
 render();
 decorateTiles();
+watchVisibility();
 bindTiles();
 requestAnimationFrame(() => {
   measure();
