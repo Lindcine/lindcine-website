@@ -10,6 +10,7 @@ const projects = [
   {id:"people",title:"Lärargalan 2023",ratio:"16-9",platform:"youtube",videoId:"f3GqDRXFZ_Y",video:"https://www.youtube.com/watch?v=f3GqDRXFZ_Y",image:"https://img.youtube.com/vi/f3GqDRXFZ_Y/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/f3GqDRXFZ_Y/hqdefault.jpg",note:"A room full of people making a difference.",noteType:"A NIGHT TO REMEMBER"},
   {id:"wedding",title:"Spritfabriken — EBO",ratio:"16-9",platform:"youtube",videoId:"q4J1hM7gOYU",video:"https://www.youtube.com/watch?v=q4J1hM7gOYU",image:"spritfabriken-building-ebo-poster.webp",note:"Character lives in the details.",noteType:"A SENSE OF PLACE"},
   {id:"spritfabriken-boe-2",title:"Spritfabriken — EBO (film 2)",ratio:"16-9",platform:"youtube",videoId:"pmxO57I8vyI",video:"https://www.youtube.com/watch?v=pmxO57I8vyI&t=1s",image:"spritfabriken-workers-ebo-poster.webp",note:"A closer look inside the project.",noteType:"A SENSE OF PLACE"},
+  {id:"spritfabriken-boe-3",title:"Spritfabriken — EBO (film 3)",ratio:"16-9",platform:"youtube",videoId:"x64nvvAAdko",video:"https://www.youtube.com/watch?v=x64nvvAAdko",image:"spritfabriken-ncc-ebo-poster.webp",note:"A new perspective on the same place.",noteType:"A SENSE OF PLACE"},
   {id:"narrative",title:"Vattenfall, Fjärrvärme",ratio:"16-9",platform:"vimeo",videoId:"772037309",video:"https://vimeo.com/772037309",image:"vattenfall-fjarrvarme-poster.webp",note:"Energy, just beneath the surface.",noteType:"A DIFFERENT CURRENT"},
   {id:"selected",title:"Aleris, Art Clinic",ratio:"16-9",platform:"youtube",videoId:"O1T5kZkfx6U",video:"https://www.youtube.com/watch?v=O1T5kZkfx6U",image:"artclinic-poster.webp",note:"Quiet precision. Human stories.",noteType:"PEOPLE FIRST"},
   {id:"hostprommis",title:"Höstprommis",ratio:"1",platform:"local",video:"hostprommis.mp4",image:"hostprommis-poster.webp",preview:"hostprommis.mp4",previewPoster:"hostprommis-poster.webp"},
@@ -120,7 +121,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
       ? `<span class="brand-scrim" aria-hidden="true"></span><img class="brand-logo-overlay brand-logo-happysocks" src="happy-socks-logo-white.png" alt="Happy Socks" loading="lazy" decoding="async">`
       : project.id === "new03"
         ? `<img class="brand-logo-overlay brand-logo-nykvarn" src="nykvarn-kommun-logo-transparent.png" alt="Nykvarns kommun" loading="lazy" decoding="async">`
-        : ["wedding","spritfabriken-boe-2"].includes(project.id)
+        : ["wedding","spritfabriken-boe-2","spritfabriken-boe-3"].includes(project.id)
           ? `<img class="brand-logo-overlay brand-logo-ebo" src="ebo-logo-white.png" alt="EBO" loading="lazy" decoding="async">`
           : project.id === "narrative"
             ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.png" alt="Vattenfall" loading="lazy" decoding="async">`

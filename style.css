@@ -800,6 +800,7 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile[data-id="new03"] .brand-logo-overlay{animation-delay:-4s;}
 .tile[data-id="wedding"] .brand-logo-overlay{animation-delay:-5s;}
 .tile[data-id="spritfabriken-boe-2"] .brand-logo-overlay{animation-delay:-6s;}
+.tile[data-id="spritfabriken-boe-3"] .brand-logo-overlay{animation-delay:-6.5s;}
 .tile[data-id="narrative"] .brand-logo-overlay{animation-delay:-7s;}
 .tile[data-id="vimeo-905568898"] .brand-logo-overlay{animation-delay:-8s;}
 .tile[data-id="bts"] .brand-logo-overlay{animation-delay:-9s;}
