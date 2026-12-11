@@ -130,57 +130,57 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
       ? `<video class="hover-video local-preview" muted loop playsinline preload="none" ${project.previewPoster ? `poster="${esc(project.previewPoster)}"` : ""} data-src="${esc(project.preview)}"></video>`
       : "";
   const brandOverlay = ["light","music","new06","new04","kth-innovation-award-693091583"].includes(project.id)
-    ? `<img class="brand-logo-overlay brand-logo-kth" src="kth-oscar-logo-navy.png" alt="KTH Vetenskap och Konst" loading="lazy" decoding="async">`
+    ? `<img class="brand-logo-overlay brand-logo-kth" src="kth-oscar-logo-navy.webp" alt="KTH Vetenskap och Konst" loading="lazy" decoding="async">`
     : project.id === "new10"
-      ? `<span class="brand-scrim" aria-hidden="true"></span><img class="brand-logo-overlay brand-logo-happysocks" src="happy-socks-logo-white.png" alt="Happy Socks" loading="lazy" decoding="async">`
+      ? `<span class="brand-scrim" aria-hidden="true"></span><img class="brand-logo-overlay brand-logo-happysocks" src="happy-socks-logo-white.webp" alt="Happy Socks" loading="lazy" decoding="async">`
       : project.id === "new03"
-        ? `<img class="brand-logo-overlay brand-logo-nykvarn" src="nykvarn-kommun-logo-transparent.png" alt="Nykvarns kommun" loading="lazy" decoding="async">`
+        ? `<img class="brand-logo-overlay brand-logo-nykvarn" src="nykvarn-kommun-logo-transparent.webp" alt="Nykvarns kommun" loading="lazy" decoding="async">`
         : ["wedding","spritfabriken-boe-2","spritfabriken-boe-3"].includes(project.id)
-          ? `<img class="brand-logo-overlay brand-logo-ebo" src="ebo-logo-white.png" alt="EBO" loading="lazy" decoding="async">`
+          ? `<img class="brand-logo-overlay brand-logo-ebo" src="ebo-logo-white.webp" alt="EBO" loading="lazy" decoding="async">`
           : project.id === "narrative"
-            ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.png" alt="Vattenfall" loading="lazy" decoding="async">`
+            ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.webp" alt="Vattenfall" loading="lazy" decoding="async">`
             : project.id === "vimeo-905568898"
-              ? `<img class="brand-logo-overlay brand-logo-unibet" src="unibet-logo-transparent.png" alt="Unibet" loading="lazy" decoding="async">`
+              ? `<img class="brand-logo-overlay brand-logo-unibet" src="unibet-logo-transparent.webp" alt="Unibet" loading="lazy" decoding="async">`
               : ["bts","campaign"].includes(project.id)
-                ? `<img class="brand-logo-overlay brand-logo-demokrati" src="demokrati-pagar-logo-transparent.png" alt="Sveriges Riksdag" loading="lazy" decoding="async">`
+                ? `<img class="brand-logo-overlay brand-logo-demokrati" src="demokrati-pagar-logo-transparent.webp" alt="Sveriges Riksdag" loading="lazy" decoding="async">`
                 : project.id === "doc"
-                  ? `<img class="brand-logo-overlay brand-logo-beauty-golf" src="beauty-of-golf-logo-transparent.png" alt="The Beauty of Golf" loading="lazy" decoding="async">`
+                  ? `<img class="brand-logo-overlay brand-logo-beauty-golf" src="beauty-of-golf-logo-transparent.webp" alt="The Beauty of Golf" loading="lazy" decoding="async">`
                   : project.id === "new09"
-                    ? `<img class="brand-logo-overlay brand-logo-nicks" src="nicks-logo-transparent.png" alt="Nick's" loading="lazy" decoding="async">`
+                    ? `<img class="brand-logo-overlay brand-logo-nicks" src="nicks-logo-transparent.webp" alt="Nick's" loading="lazy" decoding="async">`
                     : project.id === "your-mind-festival"
-                      ? `<img class="brand-logo-overlay brand-logo-your-mind" src="your-mind-festival-logo-transparent.png" alt="Your Mind — The Wellness Festival" loading="lazy" decoding="async">`
+                      ? `<img class="brand-logo-overlay brand-logo-your-mind" src="your-mind-festival-logo-transparent.webp" alt="Your Mind — The Wellness Festival" loading="lazy" decoding="async">`
                       : project.id === "selected"
-                        ? `<img class="brand-logo-overlay brand-logo-art-clinic" src="art-clinic-logo-transparent.png" alt="Art Clinic" loading="lazy" decoding="async">`
+                        ? `<img class="brand-logo-overlay brand-logo-art-clinic" src="art-clinic-logo-transparent.webp" alt="Art Clinic" loading="lazy" decoding="async">`
                         : project.id === "brand"
-                          ? `<img class="brand-logo-overlay brand-logo-skanetrafiken" src="skanetrafiken-wordmark-transparent.png" alt="Skånetrafiken" loading="lazy" decoding="async">`
+                          ? `<img class="brand-logo-overlay brand-logo-skanetrafiken" src="skanetrafiken-wordmark-transparent.webp" alt="Skånetrafiken" loading="lazy" decoding="async">`
                           : project.id === "picadeli"
-                            ? `<img class="brand-logo-overlay brand-logo-picadeli" src="picadeli-logo-transparent.png" alt="Picadeli" loading="lazy" decoding="async">`
+                            ? `<img class="brand-logo-overlay brand-logo-picadeli" src="picadeli-logo-transparent.webp" alt="Picadeli" loading="lazy" decoding="async">`
                             : project.id === "commercial"
-                              ? `<img class="brand-logo-overlay brand-logo-oresundsbron" src="oresundsbron-logo-transparent.png" alt="Øresundsbron" loading="lazy" decoding="async">`
+                              ? `<img class="brand-logo-overlay brand-logo-oresundsbron" src="oresundsbron-logo-transparent.webp" alt="Øresundsbron" loading="lazy" decoding="async">`
                               : project.id === "chasing"
-                                ? `<img class="brand-logo-overlay brand-logo-vaddo" src="vaddo-logo-transparent.png" alt="Väddö Gårdsmejeri" loading="lazy" decoding="async">`
+                                ? `<img class="brand-logo-overlay brand-logo-vaddo" src="vaddo-logo-transparent.webp" alt="Väddö Gårdsmejeri" loading="lazy" decoding="async">`
                                 : project.id === "nordea-facebook-reel"
-                                  ? `<img class="brand-logo-overlay brand-logo-nordea" src="nordea-logo-transparent.png" alt="Nordea" loading="lazy" decoding="async">`
+                                  ? `<img class="brand-logo-overlay brand-logo-nordea" src="nordea-logo-transparent.webp" alt="Nordea" loading="lazy" decoding="async">`
                                   : ["new01","vimeo-894024734"].includes(project.id)
-                                    ? `<img class="brand-logo-overlay brand-logo-tele2" src="tele2-airforestry-logo-transparent.png" alt="Tele2" loading="lazy" decoding="async">`
+                                    ? `<img class="brand-logo-overlay brand-logo-tele2" src="tele2-airforestry-logo-transparent.webp" alt="Tele2" loading="lazy" decoding="async">`
                                     : ["new05","new12","new13"].includes(project.id)
                                       ? `<img class="brand-logo-overlay brand-logo-adelis" src="adelis-equity-logo-transparent.png" alt="Adelis Equity" loading="lazy" decoding="async">`
                                       : project.id === "new08"
-                                        ? `<img class="brand-logo-overlay brand-logo-zlideon" src="zlideon-logo-transparent.png" alt="ZlideOn" loading="lazy" decoding="async">`
+                                        ? `<img class="brand-logo-overlay brand-logo-zlideon" src="zlideon-logo-transparent.webp" alt="ZlideOn" loading="lazy" decoding="async">`
                                         : project.id === "unjo-861204169"
-                                          ? `<img class="brand-logo-overlay brand-logo-unjo" src="unjo-logo-transparent.png" alt="Unjo" loading="lazy" decoding="async">`
+                                          ? `<img class="brand-logo-overlay brand-logo-unjo" src="unjo-logo-transparent.webp" alt="Unjo" loading="lazy" decoding="async">`
                                           : project.id === "ramudden-835713045"
-                                            ? `<img class="brand-logo-overlay brand-logo-ramudden" src="ramudden-logo-transparent.png" alt="Ramudden" loading="lazy" decoding="async">`
+                                            ? `<img class="brand-logo-overlay brand-logo-ramudden" src="ramudden-logo-transparent.webp" alt="Ramudden" loading="lazy" decoding="async">`
                                             : ["vattenfall-824733715","vattenfall-byggavfall-798749655","vattenfall-the-grid-798749672"].includes(project.id)
-                                              ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.png" alt="Vattenfall" loading="lazy" decoding="async">`
+                                              ? `<img class="brand-logo-overlay brand-logo-vattenfall" src="vattenfall-logo-transparent.webp" alt="Vattenfall" loading="lazy" decoding="async">`
                                               : ["region-jonkoping-801621174","region-jonkoping-801621072","region-jonkoping-801621118"].includes(project.id)
-                                                ? `<img class="brand-logo-overlay brand-logo-region" src="region-jonkoping-logo-transparent.png" alt="Region Jönköpings län" loading="lazy" decoding="async">`
+                                                ? `<img class="brand-logo-overlay brand-logo-region" src="region-jonkoping-logo-transparent.webp" alt="Region Jönköpings län" loading="lazy" decoding="async">`
                                                 : project.id === "nacka-801634057"
-                                                  ? `<img class="brand-logo-overlay brand-logo-nacka" src="nacka-kommun-logo-white-transparent.png" alt="Nacka Kommun" loading="lazy" decoding="async">`
+                                                  ? `<img class="brand-logo-overlay brand-logo-nacka" src="nacka-kommun-logo-white-transparent.webp" alt="Nacka Kommun" loading="lazy" decoding="async">`
                                                   : ["amazon-aarke-748037788","amazon-linum-748037882","amazon-mr-bear-748037928"].includes(project.id)
-                                                    ? `<img class="brand-logo-overlay brand-logo-amazon" src="amazon-logo-transparent-shadow.png" alt="Amazon" loading="lazy" decoding="async">`
+                                                    ? `<img class="brand-logo-overlay brand-logo-amazon" src="amazon-logo-transparent-shadow.webp" alt="Amazon" loading="lazy" decoding="async">`
                                                     : project.id === "envigas-748036968"
-                                                      ? `<img class="brand-logo-overlay brand-logo-envigas" src="envigas-logo-transparent.png" alt="Envigas" loading="lazy" decoding="async">`
+                                                      ? `<img class="brand-logo-overlay brand-logo-envigas" src="envigas-logo-transparent.webp" alt="Envigas" loading="lazy" decoding="async">`
                                                       : "";
   const platformData = project.platform
     ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}" data-video-url="${esc(project.video)}"`
@@ -913,18 +913,22 @@ function render() {
 }
 
 function setWallGradientPositions() {
+  // V101+ — read every rect first, then write: interleaving them forced a full
+  // layout for each of the ~2000 tiles (the single biggest start-up cost on mobile).
+  const writes = [];
   track.querySelectorAll(".world-run").forEach(run => {
     const runRect = run.getBoundingClientRect();
     const runWidth = runRect.width || run.offsetWidth;
     if (!runWidth) return;
-
     run.querySelectorAll(".tile").forEach(tile => {
       const rect = tile.getBoundingClientRect();
-      const x = Math.max(0, Math.min(runWidth - rect.width, rect.left - runRect.left));
-      tile.style.setProperty("--wall-gradient-width", `${runWidth}px`);
-      tile.style.setProperty("--wall-gradient-x", `${-x}px`);
+      writes.push([tile, runWidth, Math.max(0, Math.min(runWidth - rect.width, rect.left - runRect.left))]);
     });
   });
+  for (const [tile, runWidth, x] of writes) {
+    tile.style.setProperty("--wall-gradient-width", `${runWidth}px`);
+    tile.style.setProperty("--wall-gradient-x", `${-x}px`);
+  }
 }
 
 function middleRun() {
@@ -1525,6 +1529,7 @@ function placeRing(el, left, width) {
   el.style.transform = `translateX(${left}px)`;
   el.style.visibility = "visible";
 }
+let lastNavNearest = null;
 function updateNavState() {
   if (!cycleWidth || NAV_ORDER.some(n => anchorX[n] === undefined || !navBoxes[n])) return;
   const c = ((viewport.scrollLeft + viewport.clientWidth / 2 - cycleWidth) % cycleWidth + cycleWidth) % cycleWidth;
@@ -1545,6 +1550,8 @@ function updateNavState() {
     placeRing(navRing2, -B.width + (B.left + B.width) * t, B.width);
   }
   const nearest = NAV_ORDER[t < .5 ? i : j];
+  if (nearest === lastNavNearest) return;
+  lastNavNearest = nearest;
   navEl.querySelectorAll("button[data-go]").forEach(btn => {
     if (btn.dataset.go === nearest) btn.setAttribute("aria-current", "true"); else btn.removeAttribute("aria-current");
   });
