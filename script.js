@@ -1,4 +1,4 @@
-/* LINDCINE v103 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
+/* LINDCINE v104 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -434,6 +434,34 @@ function genFlank(ctx) {
   }
   return null;
 }
+// V104 — scattered overlap across the whole wall (not only beside the sections).
+// About a third of the normal tiles get a 8-16% centred enlargement and a random
+// stacking order. Tiles near the showreel stay untouched.
+function leafRefs(n, x, y, w, h, out) {
+  if (n.leaf) { out.push({n, x, y, w, h}); return; }
+  if (n.h) { const s = rho(n); let cx = x; n.h.forEach(c => { const cw = w * rho(c) / s; leafRefs(c, cx, y, cw, h, out); cx += cw; }); }
+  else { const s = n.v.reduce((a, c) => a + 1 / rho(c), 0); let cy = y; n.v.forEach(c => { const ch = h * (1 / rho(c)) / s; leafRefs(c, x, cy, w, ch, out); cy += ch; }); }
+}
+function assignOverlaps(p) {
+  const wrap = v => ((v % T) + T) % T, cands = [];
+  let x = 0, rx = 0;
+  for (const seg of p.mid) {
+    if (seg.kind === "seg") {
+      const s = seg.w / seg.blocks.reduce((a, b) => a + HM * rho(b), 0); let cx = x;
+      seg.blocks.forEach(b => { const bw = HM * rho(b) * s, lv = []; leafRefs(b, cx, HT, bw, HM, lv); lv.forEach(r => cands.push({n: r.n, c: r.x + r.w / 2, a: r.w * r.h})); cx += bw; });
+    } else if (seg.kind === "reel") rx = x + PANEL / 2;
+    x += seg.w;
+  }
+  for (const [blocks, H, y0, d] of [[p.top, HT, 0, p.dT], [p.bottom, HB, HT + HM, p.dB]]) {
+    const s = T / blocks.reduce((a, b) => a + H * rho(b), 0); let cx = 0;
+    blocks.forEach(b => { const bw = H * rho(b) * s, lv = []; leafRefs(b, cx - d, y0, bw, H, lv); lv.forEach(r => cands.push({n: r.n, c: wrap(r.x) + r.w / 2, a: r.w * r.h})); cx += bw; });
+  }
+  cands.forEach(k => {
+    const dd = Math.abs(wrap(k.c) - rx), dist = Math.min(dd, T - dd);
+    const pick = rand() < .32, ov = +(1.08 + rand() * .08).toFixed(3), z = 1 + Math.floor(rand() * 3);
+    if (pick && dist > 135 && k.a < 1700) { k.n.ov = ov; k.n.z = z; }
+  });
+}
 function buildPlanOnce() {
   const ratioContext = [];
   const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen, ratioContext);
@@ -472,6 +500,7 @@ function buildPlanOnce() {
   plan.top = mk(HT, T, .0003, c => genEdge(c, HT));
   plan.bottom = mk(HB, T, .0003, c => genEdge(c, HB));
   plan.dT = chooseShift(layerEvents(plan.top, HT, 0, T), midEv); plan.dB = chooseShift(layerEvents(plan.bottom, HB, HT+HM, T), midEv);
+  assignOverlaps(plan);
   return plan;
 }
 function planRects(p) {
@@ -803,12 +832,12 @@ function nodeHTML(n, parent) { // tile geometry follows the layout ratio, artwor
   const flex = parent === "col" ? 1 / rho(n) : rho(n);
   if (n.leaf) {
     // Geometry only: the film itself is assigned afterwards (see assignment code).
-    return tile({id:"__slot", ratio:n.leaf}, "wall-tile", false, `${tone()}flex:${(flex*1000).toFixed(3)} 1 0`, n.leaf);
+    return tile({id:"__slot", ratio:n.leaf}, n.ov ? "wall-tile ovl" : "wall-tile", false, `${tone()}flex:${(flex*1000).toFixed(3)} 1 0${n.ov ? `;--ov:${n.ov};--z:${n.z}` : ""}`, n.leaf);
   }
   const dir = n.h ? "row" : "col";
   return `<div class="cx ${dir}" style="flex:${(flex*1000).toFixed(3)} 1 0">${(n.h || n.v).map(c => nodeHTML(c, dir)).join("")}</div>`;
 }
-const exact = (list, row) => list.map((k, i) => tile({id:"__slot", ratio:k}, "wall-tile", false, `${tone()}flex:0 0 calc(var(--h) * ${TILE_RATIOS[k]})${row && row.ov ? `;--ov:${row.ov[i]};--z:${row.z[i]}` : ""}`, k)).join("");
+const exact = (list, row) => list.map((k, i) => tile({id:"__slot", ratio:k}, "wall-tile ovl", false, `${tone()}flex:0 0 calc(var(--h) * ${TILE_RATIOS[k]})${row && row.ov ? `;--ov:${row.ov[i]};--z:${row.z[i]}` : ""}`, k)).join("");
 const layerHTML = (blocks, H, shift) => `<div class="layer strip" style="--h:${H}svh;transform:translateX(-${shift}svh)">${blocks.map(b => nodeHTML(b, "layer")).join("")}</div>`;
   const configs = {
     about: {
@@ -858,7 +887,7 @@ function segHTML(s) {
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v5";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v6";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
