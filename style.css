@@ -928,3 +928,10 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile[data-id="amazon-mr-bear-748037928"] .brand-logo-overlay{animation-delay:-10.75s;}
 .tile[data-id="envigas-748036968"] .brand-logo-overlay{animation-delay:-11.75s;}
 .tile[data-id="kth-innovation-award-693091583"] .brand-logo-overlay{animation-delay:-12.75s;}
+
+/* V103 — overlapping tiles beside the sections, and the zoomed poster */
+.iside .tile{scale:var(--ov,1);z-index:var(--z,1);box-shadow:inset 0 0 0 1.5px var(--bg),0 0 1.4svh rgba(0,0,0,.38)}
+.iside .tile:hover,.iside .tile.is-active,.iside .tile:focus-visible{z-index:9}
+.tile-media .tile-poster,.tile-media video{transform:scale(var(--zoom,1))}
+.tile:hover .tile-media .tile-poster{transform:scale(calc(var(--zoom,1) * 1.05))}
+.tile.is-active .tile-poster{transform:none}

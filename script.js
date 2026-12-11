@@ -1,4 +1,4 @@
-/* LINDCINE v101 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
+/* LINDCINE v103 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -50,7 +50,7 @@ const projects = [
   {id:"new08",title:"ZlideOn",ratio:"16-9",platform:"youtube",videoId:"j-7in2cY4rA",video:"https://www.youtube.com/watch?v=j-7in2cY4rA",image:"zlideon-poster.webp"},
   {id:"new09",title:"NICK’S",ratio:"16-9",platform:"youtube",videoId:"acMafsKQiK8",video:"https://www.youtube.com/watch?v=acMafsKQiK8",image:"nicks-poster.webp"},
   {id:"new10",title:"Happy Socks",ratio:"16-9",platform:"youtube",videoId:"lcQXgpyjHrw",video:"https://www.youtube.com/watch?v=lcQXgpyjHrw",image:"https://img.youtube.com/vi/lcQXgpyjHrw/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/lcQXgpyjHrw/hqdefault.jpg"},
-  {id:"new11",title:"Project 11",ratio:"2-35",platform:"youtube",videoId:"hHhT0DtJwB4",video:"https://www.youtube.com/watch?v=hHhT0DtJwB4",image:"https://img.youtube.com/vi/hHhT0DtJwB4/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/hHhT0DtJwB4/hqdefault.jpg"},
+  {id:"new11",title:"Project 11",ratio:"2-35",zoom:1.1,platform:"youtube",videoId:"hHhT0DtJwB4",video:"https://www.youtube.com/watch?v=hHhT0DtJwB4",image:"https://img.youtube.com/vi/hHhT0DtJwB4/maxresdefault.jpg",fallbackImage:"https://img.youtube.com/vi/hHhT0DtJwB4/hqdefault.jpg"},
   {id:"ll-fest",title:"LL Fest",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",image:"LL_Fest-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900138/LL_Fest_1080p_under100MB.mp4",previewPoster:"LL_Fest-poster.webp"},
   {id:"salen-insta",title:"Sälen",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",image:"salen-insta-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899601/S%C3%A4len_Insta_1_1.mp4",previewPoster:"salen-insta-poster.webp"},
   {id:"visby",title:"Visby",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",image:"VISBY_1-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900135/VISBY_1_1080x1080_under100MB.mp4",previewPoster:"VISBY_1-poster.webp"},
@@ -413,6 +413,27 @@ function hasLongSeam(ev) { // reject an almost-continuous vertical edge ≥55svh
 }
 const shifted = (ev, d) => ev.map(e => ({x: (((e.x - d) % T) + T) % T, y0: e.y0, y1: e.y1}));
 function chooseShift(layerEv, midEv) { for (let i = 0; i < 4000; i++) { const d = rand() * T; if (!hasLongSeam(shifted(layerEv, d).concat(midEv))) return d; } return 0; }
+// V103 — the strips of tiles beside About / Right now / Contact used to be four
+// thin rows (~12svh) of small tiles: a cluster of thumbnails at every section.
+// Now three larger rows of unequal height, and each tile is drawn 9-18% larger
+// (centred), so neighbours overlap by roughly 5-9% in a random stacking order.
+// Overlap values live in the plan, so a cached layout looks the same every visit.
+function genFlank(ctx) {
+  for (let tries = 0; tries < 300; tries++) {
+    const c = ctx.slice();
+    const ws = [0, 1, 2].map(() => .8 + rand() * .5), sum = ws[0] + ws[1] + ws[2];
+    const rows = ws.map(w => { const h = HM * w / sum; return {h, list: rangeList(h * 1.45, 52, h, c)}; });
+    if (rows.every(r => { const w = sumOf(r.list) * r.h; return w >= 25 && w <= 51; })) {
+      rows.forEach(r => {
+        r.ov = r.list.map(() => +(1.09 + rand() * .09).toFixed(3));
+        r.z = r.list.map(() => 1 + Math.floor(rand() * 3));
+      });
+      ctx.splice(0, ctx.length, ...c);
+      return rows;
+    }
+  }
+  return null;
+}
 function buildPlanOnce() {
   const ratioContext = [];
   const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen, ratioContext);
@@ -432,16 +453,16 @@ function buildPlanOnce() {
       const isl = {kind: o, w: ISL, L: [], R: []};
       for (const side of ["L","R"]) {
         let y = HT;
-        const sideContext = ratioContext;
-        splitHeight().forEach(h => {
-          const list = rangeList(26, 52, h, sideContext), wd = sumOf(list) * h;
+        const rows = genFlank(ratioContext) || splitHeight().map(h => ({h, list: rangeList(26, 52, h, ratioContext)}));
+        rows.forEach(row => {
+          const h = row.h, list = row.list, wd = sumOf(list) * h;
           const x0 = side === "L" ? x : x + ISL - wd;
           let c = 0;
           for (const k of [...list, null]) {
             midEv.push({x: x0 + c*h, y0: y, y1: y + h});
             if (k) c += TILE_RATIOS[k];
           }
-          isl[side].push({h, list});
+          isl[side].push(row);
           y += h;
         });
       }
@@ -600,6 +621,7 @@ function applyProjectToSlot(slot, project, sequence) {
     if (fresh.hasAttribute(attr)) slot.setAttribute(attr, fresh.getAttribute(attr));
   }
   slot.classList.toggle("hostprommis-tile", project.id === "hostprommis");
+  if (project.zoom) slot.style.setProperty("--zoom", project.zoom); else slot.style.removeProperty("--zoom");
   slot.innerHTML = fresh.innerHTML;
 }
 /* ------------------------------------------------------------------
@@ -786,7 +808,7 @@ function nodeHTML(n, parent) { // tile geometry follows the layout ratio, artwor
   const dir = n.h ? "row" : "col";
   return `<div class="cx ${dir}" style="flex:${(flex*1000).toFixed(3)} 1 0">${(n.h || n.v).map(c => nodeHTML(c, dir)).join("")}</div>`;
 }
-const exact = list => list.map(k => tile({id:"__slot", ratio:k}, "wall-tile", false, `${tone()}flex:0 0 calc(var(--h) * ${TILE_RATIOS[k]})`, k)).join("");
+const exact = (list, row) => list.map((k, i) => tile({id:"__slot", ratio:k}, "wall-tile", false, `${tone()}flex:0 0 calc(var(--h) * ${TILE_RATIOS[k]})${row && row.ov ? `;--ov:${row.ov[i]};--z:${row.z[i]}` : ""}`, k)).join("");
 const layerHTML = (blocks, H, shift) => `<div class="layer strip" style="--h:${H}svh;transform:translateX(-${shift}svh)">${blocks.map(b => nodeHTML(b, "layer")).join("")}</div>`;
   const configs = {
     about: {
@@ -826,7 +848,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 function segHTML(s) {
   if (s.kind === "reel") return reelTile();
   if (s.kind === "seg") return `<div class="mseg" style="width:${s.w}svh">${layerHTML(s.blocks, HM, 0)}</div>`;
-  const side = rows => rows.map(r => `<div class="mrow" style="--h:${r.h}svh">${exact(r.list)}</div>`).join("");
+  const side = rows => rows.map(r => `<div class="mrow" style="--h:${r.h}svh">${exact(r.list, r)}</div>`).join("");
   const backgroundFile = {about:"about-bg.webp",rightnow:"rightnow-bg.webp",contact:"contact-bg.webp"}[s.kind];
   return `<div class="island info-copy--${s.kind}" style="width:${ISL}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${backgroundFile}" alt="" loading="eager" decoding="async"><span class="info-backdrop-shade"></span></div><div class="iside l">${side(s.L)}</div><div class="iside r">${side(s.R)}</div>${infoPanel(s.kind)}</div>`;
 }
@@ -836,7 +858,7 @@ function segHTML(s) {
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v4";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v5";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
@@ -1155,14 +1177,15 @@ function fitPreviewFrame(frame, tileNode, project) {
   }
   const rect = tileNode.getBoundingClientRect();
   if (!rect.width || !rect.height) return;
+  const zoom = project.zoom || 1;
   const tileRatio = rect.width / rect.height;
   const playerRatio = TILE_RATIOS[project.ratio] || (16 / 9);
   if (tileRatio > playerRatio) {
-    frame.style.width = `${rect.width}px`;
-    frame.style.height = `${rect.width / playerRatio}px`;
+    frame.style.width = `${rect.width * zoom}px`;
+    frame.style.height = `${rect.width / playerRatio * zoom}px`;
   } else {
-    frame.style.height = `${rect.height}px`;
-    frame.style.width = `${rect.height * playerRatio}px`;
+    frame.style.height = `${rect.height * zoom}px`;
+    frame.style.width = `${rect.height * playerRatio * zoom}px`;
   }
 }
 
