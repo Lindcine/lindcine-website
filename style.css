@@ -935,3 +935,43 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile-media .tile-poster,.tile-media video{transform:scale(var(--zoom,1))}
 .tile:hover .tile-media .tile-poster{transform:scale(calc(var(--zoom,1) * 1.05))}
 .tile.is-active .tile-poster{transform:none}
+
+
+/* V105 — broad, softly feathered logo lift. The glow is a diffuse field
+   behind the complete mark, never a contour-following outline. */
+.tile-media:has(.brand-logo-kth)::before,
+.tile-media:has(.brand-logo-demokrati)::before,
+.tile-media:has(.brand-logo-amazon)::before {
+  content:""; position:absolute; z-index:3; pointer-events:none;
+  left:50%; top:50%; width:100%; height:100%; transform:translate(-50%,-50%);
+  filter:blur(24px);
+  background:radial-gradient(ellipse 43% 38% at 50% 50%,
+    rgba(255,255,255,.34) 0%, rgba(255,255,255,.22) 34%,
+    rgba(255,255,255,.10) 61%, rgba(255,255,255,0) 100%);
+}
+.tile-media:has(.brand-logo-demokrati)::before{
+  width:112%; height:118%; filter:blur(27px);
+  background:radial-gradient(ellipse 46% 40% at 50% 50%,
+    rgba(255,255,255,.31) 0%, rgba(255,255,255,.19) 38%,
+    rgba(255,255,255,.08) 66%, rgba(255,255,255,0) 100%);
+}
+.tile-media:has(.brand-logo-amazon)::before{
+  width:110%; height:112%; filter:blur(25px);
+  background:radial-gradient(ellipse 38% 34% at 50% 50%,
+    rgba(255,255,255,.22) 0%, rgba(255,255,255,.13) 40%,
+    rgba(255,255,255,.05) 68%, rgba(255,255,255,0) 100%);
+}
+.tile-media .brand-logo-kth{
+  filter:none!important;
+}
+.tile-media .brand-logo-demokrati{
+  width:72%!important; max-width:76%!important; max-height:38%!important;
+  filter:none!important;
+}
+.tile-media .brand-logo-amazon{filter:none!important;}
+.tile-media .brand-logo-envigas{
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.18))!important;
+}
+.tile-media .brand-logo-picadeli{
+  filter:drop-shadow(0 1px 3px rgba(0,0,0,.20))!important;
+}
