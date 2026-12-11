@@ -975,3 +975,47 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 .tile-media .brand-logo-picadeli{
   filter:drop-shadow(0 1px 3px rgba(0,0,0,.20))!important;
 }
+
+
+/* V106 — keep logo lift/glow perfectly synchronized with its logo overlay. */
+.tile-media:has(.brand-logo-kth)::before,
+.tile-media:has(.brand-logo-demokrati)::before,
+.tile-media:has(.brand-logo-amazon)::before{
+  opacity:0;
+  visibility:visible;
+  animation:brand-logo-cycle 19s linear infinite;
+  transition:opacity .24s ease, visibility .24s ease;
+}
+.tile[data-id="light"] .tile-media:has(.brand-logo-kth)::before{animation-delay:0s;}
+.tile[data-id="music"] .tile-media:has(.brand-logo-kth)::before{animation-delay:-1s;}
+.tile[data-id="new06"] .tile-media:has(.brand-logo-kth)::before{animation-delay:-2s;}
+.tile[data-id="new04"] .tile-media:has(.brand-logo-kth)::before{animation-delay:0s;}
+.tile[data-id="kth-innovation-award-693091583"] .tile-media:has(.brand-logo-kth)::before{animation-delay:-12.75s;}
+.tile[data-id="bts"] .tile-media:has(.brand-logo-demokrati)::before{animation-delay:-9s;}
+.tile[data-id="campaign"] .tile-media:has(.brand-logo-demokrati)::before{animation-delay:0s;}
+.tile[data-id="amazon-aarke-748037788"] .tile-media:has(.brand-logo-amazon)::before{animation-delay:-8.75s;}
+.tile[data-id="amazon-linum-748037882"] .tile-media:has(.brand-logo-amazon)::before{animation-delay:-9.75s;}
+.tile[data-id="amazon-mr-bear-748037928"] .tile-media:has(.brand-logo-amazon)::before{animation-delay:-10.75s;}
+
+.tile.is-active .tile-media:has(.brand-logo-kth)::before,
+.tile.is-active .tile-media:has(.brand-logo-demokrati)::before,
+.tile.is-active .tile-media:has(.brand-logo-amazon)::before{
+  animation-play-state:paused;
+  opacity:0!important;
+  visibility:hidden;
+}
+.tile:not(.is-on) .tile-media:has(.brand-logo-kth)::before,
+.tile:not(.is-on) .tile-media:has(.brand-logo-demokrati)::before,
+.tile:not(.is-on) .tile-media:has(.brand-logo-amazon)::before{
+  animation-play-state:paused;
+}
+
+/* Griffith Film School still: deliberately overscan the tile, never letterbox. */
+.tile[data-id="new11"] .tile-media .tile-poster{
+  object-fit:cover!important;
+  object-position:50% 50%!important;
+  transform:scale(1.06)!important;
+}
+.tile[data-id="new11"]:hover .tile-media .tile-poster{
+  transform:scale(1.10)!important;
+}
