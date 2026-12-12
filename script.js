@@ -1,4 +1,4 @@
-/* LINDCINE v104 — organic edge-to-edge horizontal film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
+/* LINDCINE v107 — scrapbook film wall (loop-aware clip distribution, priority hero tiles, endless nav ring).
    Edit the projects array to add real stills, previews and links. */
 const REEL_ID = "994186610";
 const REEL_RATIO = 2.35;
@@ -200,14 +200,8 @@ function reelTile() {
   </article>`;
 }
 
-/* ---- Layout v5. Fine mosaic. All widths/heights in svh. Page = top layer (26) + middle layer (48) + bottom layer (26).
-   Each layer is an endless sequence of random "blocks". A block is one tile, or a tree of tiles stacked
-   (same width, heights ∝ 1/ratio) or side by side (same height, widths ∝ ratio), so EVERY tile is an exact
-   16:9 / 2.35:1 / 1:1 / 4:3 rectangle with no gaps. Layers are phase-shifted until no vertical edge runs
-   through more than ~half the page. Info areas are stair-stepped holes: left and right side tiles stop at
-   different x per row, and the two sides split the height differently. ---- */
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
-const T = 2400, HT = 26, HM = 48, HB = 26, PANEL = REEL_RATIO*HM, ISL = 210;
+
 // V64 — keep the generated mosaic stable between page loads.
 // The seed is stored per browser. Add ?newmosaic=1 to the URL to deliberately
 // generate and save a fresh arrangement. Bump the storage key when the layout
@@ -265,318 +259,130 @@ function pickRatio(ctx) {
   ctx.push(k);
   return k;
 }
-const rho = n => n.leaf ? TILE_RATIOS[n.leaf] : n.h ? n.h.reduce((a,c) => a + rho(c), 0) : 1 / n.v.reduce((a,c) => a + 1/rho(c), 0);
-function leaves(n, x, y, w, h, out) {
-  if (n.leaf) { out.push({x, y, w, h}); return; }
-  if (n.h) { const s = rho(n); let cx = x; n.h.forEach(c => { const cw = w * rho(c) / s; leaves(c, cx, y, cw, h, out); cx += cw; }); }
-  else { const s = n.v.reduce((a,c) => a + 1/rho(c), 0); let cy = y; n.v.forEach(c => { const ch = h * (1/rho(c)) / s; leaves(c, x, cy, w, ch, out); cy += ch; }); }
-}
-function genNode(ctx, depth, stackOK) {
-  const x = rand();
-  if (depth === 0 || x < .28) return {leaf: pickRatio(ctx)};
-  if (stackOK && x < .66) {
-    const count = rand() < .88 ? 2 : 3;
-    return {v: Array.from({length: count}, () => genNode(ctx, depth - 1, false))};
-  }
-  return {h: [genNode(ctx, depth - 1, true), genNode(ctx, depth - 1, true)]};
-}
-function okBlock(b, H) {
-  const out = [];
-  leaves(b, 0, 0, H * rho(b), H, out);
-  // A single tile that fills the whole band height is a "hero" tile (middle band only).
-  if (out.length === 1) { const r = out[0]; return H === HM ? r.w <= 118 : r.h >= 10.5 && r.w >= 20 && r.w <= 72; }
-  // Otherwise keep the clusters small and avoid tiny tiles.
-  return out.length <= 4 && out.every(r => r.h >= 12.5 && r.w >= 21 && r.h <= 30 && r.w <= 72);
-}
-const genMid = ctx => {
-  for (let tries = 0; ; tries++) {
-    const c = ctx.slice();
-    const hero = rand() < .17;
-    const depth = rand() < .32 ? 3 : 2;
-    const b = hero ? {leaf: pickRatio(c)} : genNode(c, depth, true);
-    if (!hero && b.leaf) continue;
-    if (okBlock(b, HM)) { ctx.splice(0, ctx.length, ...c); return b; }
-    if (tries > 5000) { const fallback = {leaf: pickRatio(ctx)}; return fallback; }
-  }
-};
-// The two middle-band segments touching the showreel must never be single,
-// full-height hero tiles. Their geometry stays deliberately subdivided.
-const genMidBesideReel = ctx => {
-  for (let tries = 0; ; tries++) {
-    const c = ctx.slice();
-    const depth = rand() < .32 ? 3 : 2;
-    const b = genNode(c, depth, true);
-    if (b.leaf) continue;
-    if (okBlock(b, HM)) { ctx.splice(0, ctx.length, ...c); return b; }
-    if (tries > 5000) {
-      const fallback = {v:[{leaf:pickRatio(ctx)},{leaf:pickRatio(ctx)}]};
-      if (okBlock(fallback, HM)) return fallback;
-    }
-  }
-};
-const genEdge = (ctx, H) => {
-  for (let tries = 0; ; tries++) {
-    const c = ctx.slice();
-    const mode = rand();
-    let b;
-    if (mode < .38) {
-      // Occasional short runs; avoid long chains of tiny tiles.
-      const count = rand() < .58 ? 2 : 3;
-      b = {h:Array.from({length:count}, () => ({leaf:pickRatio(c)}))};
-    } else if (mode < .61) {
-      // Occasional two-tier stack; alternate the two wide formats so the
-      // stacked pair does not read like duplicated cards.
-      const first = pickRatio(c);
-      const second = pickRatio(c);
-      b = {v:[{leaf:first},{leaf:second}]};
-    } else if (mode < .94) {
-      b = genNode(c, rand() < .30 ? 3 : 2, true);
-    } else {
-      b = {leaf:pickRatio(c)};
-    }
-    if (okBlock(b, H)) { ctx.splice(0, ctx.length, ...c); return b; }
-    if (tries > 5000) { const fallback = {leaf: pickRatio(ctx)}; return fallback; }
-  }
-};
-function makeSeq(H, target, tol, gen, sharedContext) {
-  // A single deterministic pass is enough: flex scales the final block run to
-  // the target width. Avoid thousands of retries that would consume ratio
-  // slots without rendering them and break the unique-first project cycle.
-  const list = [];
-  let sum = 0;
-  while (sum < target) {
-    const block = gen(sharedContext);
-    list.push(block);
-    sum += H * rho(block);
-  }
-  return list;
-}
-function rangeList(lo, hi, h, context = []) {
-  const list = [];
-  let sum = 0;
-  // Keep the first catalogue ratio sequence intact. The final tile may extend
-  // a row slightly beyond the preferred width, but stays within the island.
-  while (sum * h < lo) {
-    const ratio = pickRatio(context);
-    list.push(ratio);
-    sum += TILE_RATIOS[ratio];
-  }
-  return list;
-}
-const sumOf = list => list.reduce((a,k) => a + TILE_RATIOS[k], 0);
-function splitHeight() { // Unequal, shifting cuts keep the information islands from reading as a grid.
-  const cuts = [0, HM];
-  while (cuts.length < 5) {
-    const sorted = cuts.slice().sort((a,b) => a-b);
-    let best = null, span = 0;
-    for (let i=0;i<sorted.length-1;i++) if (sorted[i+1]-sorted[i] > span) { span=sorted[i+1]-sorted[i]; best=(sorted[i]+sorted[i+1])/2; }
-    cuts.push(best + (rand()-.5)*Math.min(2.4, span*.12));
-  }
-  cuts.sort((a,b)=>a-b);
-  return cuts.slice(1).map((v,i)=>v-cuts[i]);
-}
-function layerEvents(blocks, H, y0, total, out = []) {
-  const s = total / blocks.reduce((a,b) => a + H * rho(b), 0); let x = 0;
-  blocks.forEach(b => { const bw = H * rho(b) * s, lv = []; leaves(b, x, y0, bw, H, lv); lv.forEach(r => out.push({x: r.x, y0: r.y, y1: r.y + r.h}, {x: r.x + r.w, y0: r.y, y1: r.y + r.h})); x += bw; });
-  return out;
-}
-function hasLongSeam(ev) { // reject an almost-continuous vertical edge ≥55svh
-  const sorted = ev.map(e => ({
-    x: ((e.x % T) + T) % T,
-    y0: e.y0,
-    y1: e.y1
-  })).sort((a,b) => a.x - b.x);
-  const groups = [];
-  for (const e of sorted) {
-    let g = groups[groups.length - 1];
-    if (!g || e.x - g.startX >= 1.2) {
-      g = {startX:e.x, intervals:[]};
-      groups.push(g);
-    }
-    g.intervals.push([e.y0,e.y1]);
-  }
-  // Also test edges that coincide across the infinite-loop seam at x=0/T.
-  if (groups.length > 1 && groups[0].startX + T - sorted[sorted.length-1].x < 1.2) {
-    groups[0].intervals.push(...groups.pop().intervals);
-  }
-  for (const g of groups) {
-    const intervals = g.intervals.sort((a,b) => a[0] - b[0]);
-    let cur = null, best = 0;
-    for (const [a,b] of intervals) {
-      if (cur && a <= cur[1] + .01) cur[1] = Math.max(cur[1],b);
-      else cur = [a,b];
-      best = Math.max(best,cur[1]-cur[0]);
-      if (best >= 49.5) return true;
-    }
-  }
-  return false;
-}
-const shifted = (ev, d) => ev.map(e => ({x: (((e.x - d) % T) + T) % T, y0: e.y0, y1: e.y1}));
-function chooseShift(layerEv, midEv) { for (let i = 0; i < 4000; i++) { const d = rand() * T; if (!hasLongSeam(shifted(layerEv, d).concat(midEv))) return d; } return 0; }
-// V103 — the strips of tiles beside About / Right now / Contact used to be four
-// thin rows (~12svh) of small tiles: a cluster of thumbnails at every section.
-// Now three larger rows of unequal height, and each tile is drawn 9-18% larger
-// (centred), so neighbours overlap by roughly 5-9% in a random stacking order.
-// Overlap values live in the plan, so a cached layout looks the same every visit.
-function genFlank(ctx) {
-  for (let tries = 0; tries < 300; tries++) {
-    const c = ctx.slice();
-    const ws = [0, 1, 2].map(() => .8 + rand() * .5), sum = ws[0] + ws[1] + ws[2];
-    const rows = ws.map(w => { const h = HM * w / sum; return {h, list: rangeList(h * 1.45, 52, h, c)}; });
-    if (rows.every(r => { const w = sumOf(r.list) * r.h; return w >= 25 && w <= 51; })) {
-      rows.forEach(r => {
-        r.ov = r.list.map(() => +(1.09 + rand() * .09).toFixed(3));
-        r.z = r.list.map(() => 1 + Math.floor(rand() * 3));
-      });
-      ctx.splice(0, ctx.length, ...c);
-      return rows;
-    }
-  }
-  return null;
-}
-// V104 — scattered overlap across the whole wall (not only beside the sections).
-// About a third of the normal tiles get a 8-16% centred enlargement and a random
-// stacking order. Tiles near the showreel stay untouched.
-function leafRefs(n, x, y, w, h, out) {
-  if (n.leaf) { out.push({n, x, y, w, h}); return; }
-  if (n.h) { const s = rho(n); let cx = x; n.h.forEach(c => { const cw = w * rho(c) / s; leafRefs(c, cx, y, cw, h, out); cx += cw; }); }
-  else { const s = n.v.reduce((a, c) => a + 1 / rho(c), 0); let cy = y; n.v.forEach(c => { const ch = h * (1 / rho(c)) / s; leafRefs(c, x, cy, w, ch, out); cy += ch; }); }
-}
-function assignOverlaps(p) {
-  const wrap = v => ((v % T) + T) % T, cands = [];
-  let x = 0, rx = 0;
-  for (const seg of p.mid) {
-    if (seg.kind === "seg") {
-      const s = seg.w / seg.blocks.reduce((a, b) => a + HM * rho(b), 0); let cx = x;
-      seg.blocks.forEach(b => { const bw = HM * rho(b) * s, lv = []; leafRefs(b, cx, HT, bw, HM, lv); lv.forEach(r => cands.push({n: r.n, c: r.x + r.w / 2, a: r.w * r.h})); cx += bw; });
-    } else if (seg.kind === "reel") rx = x + PANEL / 2;
-    x += seg.w;
-  }
-  for (const [blocks, H, y0, d] of [[p.top, HT, 0, p.dT], [p.bottom, HB, HT + HM, p.dB]]) {
-    const s = T / blocks.reduce((a, b) => a + H * rho(b), 0); let cx = 0;
-    blocks.forEach(b => { const bw = H * rho(b) * s, lv = []; leafRefs(b, cx - d, y0, bw, H, lv); lv.forEach(r => cands.push({n: r.n, c: wrap(r.x) + r.w / 2, a: r.w * r.h})); cx += bw; });
-  }
-  cands.forEach(k => {
-    const dd = Math.abs(wrap(k.c) - rx), dist = Math.min(dd, T - dd);
-    const pick = rand() < .32, ov = +(1.08 + rand() * .08).toFixed(3), z = 1 + Math.floor(rand() * 3);
-    if (pick && dist > 135 && k.a < 1700) { k.n.ov = ov; k.n.z = z; }
+/* ---- V107 scrapbook wall. One free canvas, T × 100 svh, periodic in x. Tiles of similar area (so the
+   mess stays even), slightly rotated and overlapping, placed one by one at the leftmost uncovered spot.
+   No rows, bands or columns, so no long seams. Only the showreel has straight edges.
+   A plan tile is [x, y, height, ratio, rotation°, z]. All geometry in svh.
+   Tuning: AREA = tile size, AREA_SPREAD = size variation, TILT = rotation range, MIN_VISIBLE = max overlap. ---- */
+const T = 2400, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
+const AREA = 1500, AREA_SPREAD = .4, TILT = [.6, 2.4], MIN_VISIBLE = .62;
+function buildPlan() {
+  const H = 100, W = T, N = W * H;
+  const wrap = v => ((v % W) + W) % W;
+  const free = T - PANEL - 3 * ISL, wts = [0,1,2,3].map(() => .7 + rand() * .6), sum = wts.reduce((a, b) => a + b, 0);
+  const reelX = free * wts[0] / sum, islands = [];
+  let x = reelX + PANEL;
+  ["about","rightnow","contact"].forEach((kind, i) => { x += free * wts[i + 1] / sum; islands.push({kind, x}); x += ISL; });
+
+  const owner = new Int16Array(N).fill(-1); // -1 empty, -2 showreel, -3 open area around the copy
+  const blocked = new Uint8Array(N);        // cells no tile may enter
+  const fill = (x0, x1, y0, y1, fn) => {
+    for (let cy = Math.max(0, Math.ceil(y0 - .5)); cy < Math.min(H, y1 - .5); cy++)
+      for (let cx = Math.ceil(x0 - .5); cx < x1 - .5; cx++) fn(cy * W + wrap(cx));
+  };
+  islands.forEach(s => {
+    fill(s.x + 46, s.x + ISL - 46, 22, 78, i => owner[i] = -3);
+    fill(s.x + 54, s.x + ISL - 54, 24.5, 75.5, i => blocked[i] = 1);
   });
-}
-function buildPlanOnce() {
-  const ratioContext = [];
-  const mk = (H, target, tol, gen) => makeSeq(H, target, tol, gen, ratioContext);
-  const plan = {top: [], bottom: [], mid: []};
-  const free = T - PANEL - 3*ISL, wts = [0,1,2,3].map(() => .7 + rand()*.6), ws = wts.reduce((a,b) => a + b, 0), midEv = [];
-  let x = 0, si = 0;
-  for (const o of ["seg","reel","seg","about","seg","rightnow","seg","contact"]) {
-    if (o === "seg") {
-      const w = free * wts[si] / ws;
-      const besideReel = si === 0 || si === 1;
-      const blocks = mk(HM, w, .0005, c => besideReel ? genMidBesideReel(c) : genMid(c));
-      si++;
-      plan.mid.push({kind:"seg", w, blocks});
-      const ev = layerEvents(blocks, HM, HT, w); ev.forEach(e => midEv.push({x: e.x + x, y0: e.y0, y1: e.y1})); x += w; }
-    else if (o === "reel") { plan.mid.push({kind:"reel", w: PANEL}); midEv.push({x, y0: HT, y1: HT+HM}, {x: x+PANEL, y0: HT, y1: HT+HM}); x += PANEL; }
-    else {
-      const isl = {kind: o, w: ISL, L: [], R: []};
-      for (const side of ["L","R"]) {
-        let y = HT;
-        const rows = genFlank(ratioContext) || splitHeight().map(h => ({h, list: rangeList(26, 52, h, ratioContext)}));
-        rows.forEach(row => {
-          const h = row.h, list = row.list, wd = sumOf(list) * h;
-          const x0 = side === "L" ? x : x + ISL - wd;
-          let c = 0;
-          for (const k of [...list, null]) {
-            midEv.push({x: x0 + c*h, y0: y, y1: y + h});
-            if (k) c += TILE_RATIOS[k];
-          }
-          isl[side].push(row);
-          y += h;
-        });
+  fill(reelX, reelX + PANEL, REEL_Y, REEL_Y + HM, i => owner[i] = -2);
+
+  const order = [];
+  for (let i = 0; i < N; i++) if (owner[i] === -1) order.push([(i % W) + rand() * 14, i]);
+  order.sort((a, b) => a[0] - b[0]);
+
+  const tiles = [], visible = [], size = [], context = [];
+  const edges = [new Map(), new Map()]; // 0: vertical edges by x, 1: horizontal edges by y
+  const addEdge = (axis, pos, a, b) => { const k = Math.round(axis ? pos : wrap(pos)); if (!edges[axis].has(k)) edges[axis].set(k, []); edges[axis].get(k).push([pos, a, b]); };
+  const aligned = (axis, pos, a, b) => {
+    let n = 0; const p = axis ? pos : wrap(pos);
+    for (let k = Math.round(p) - 2; k <= Math.round(p) + 2; k++)
+      for (const e of edges[axis].get(axis ? k : wrap(k)) || []) {
+        const d = axis ? 0 : Math.round((pos - e[0]) / W) * W;
+        if (a < e[2] + d * !axis + 7 && b > e[1] + d * !axis - 7) n++;
       }
-      plan.mid.push(isl); x += ISL;
+    return n;
+  };
+  const reelMid = reelX + PANEL / 2;
+  let topZ = 0, bottomZ = 0;
+  const loss = new Map();
+  for (const [, cell] of order) {
+    if (owner[cell] !== -1) continue;
+    const cx = (cell % W) + .5, cy = Math.floor(cell / W) + .5;
+    const ratio = pickRatio(context), r = TILE_RATIOS[ratio];
+    const near = Math.abs(cx + 25 - reelMid) < 130 ? 1.18 : 1;
+    let best = null;
+    for (let t = 0; t < 48; t++) {
+      const area = AREA * near * (1 - AREA_SPREAD / 2 + rand() * AREA_SPREAD) * (t < 32 ? 1 : .7);
+      const h = Math.sqrt(area / r), w = h * r;
+      const rot = (rand() < .5 ? -1 : 1) * (TILT[0] + rand() * (TILT[1] - TILT[0]));
+      const s = Math.sin(Math.abs(rot) * Math.PI / 180), ix = h * s / 2, iy = w * s / 2;
+      const x0 = cx - ix - rand() * w * .4;
+      const y0 = Math.max(-3, Math.min(H + 3 - h, cy - iy - rand() * (h - 2 * iy)));
+      if (cy < y0 + iy || cy > y0 + h - iy) continue;
+      const under = rand() < .5;
+      let cells = 0, fresh = 0, hits = 0, lost = 0;
+      loss.clear();
+      fill(x0 + ix, x0 + w - ix, y0 + iy, y0 + h - iy, i => {
+        cells++;
+        if (blocked[i]) hits++;
+        const o = owner[i];
+        if (o === -1 || o === -3) fresh++;
+        else if (o === -2) lost++;
+        else { loss.set(o, (loss.get(o) || 0) + 1); if (under) lost++; }
+      });
+      if (hits || !cells) continue;
+      let buried = 0;
+      if (under) { if ((cells - lost) / cells < MIN_VISIBLE) buried = 1; }
+      else {
+        if (lost / cells > 1 - MIN_VISIBLE) buried = 1;
+        loss.forEach((n, j) => { if (visible[j] - n < size[j] * MIN_VISIBLE) buried++; });
+      }
+      const lines = aligned(0, x0, y0, y0 + h) + aligned(0, x0 + w, y0, y0 + h) + aligned(1, y0, x0, x0 + w) + aligned(1, y0 + h, x0, x0 + w);
+      const score = fresh / cells * 15 - buried * 6 - lines * .9 - (t < 32 ? 0 : 1.5);
+      if (!best || score > best.score) best = {score, x0, y0, w, h, ix, iy, rot, under, cells};
     }
+    if (!best) continue;
+    const b = best, id = tiles.length;
+    let own = 0;
+    fill(b.x0 + b.ix, b.x0 + b.w - b.ix, b.y0 + b.iy, b.y0 + b.h - b.iy, i => {
+      const o = owner[i];
+      if (o === -2) return;
+      if (o >= 0) { if (b.under) return; visible[o]--; }
+      owner[i] = id; own++;
+    });
+    visible[id] = own; size[id] = b.cells;
+    addEdge(0, b.x0, b.y0, b.y0 + b.h); addEdge(0, b.x0 + b.w, b.y0, b.y0 + b.h);
+    addEdge(1, b.y0, b.x0, b.x0 + b.w); addEdge(1, b.y0 + b.h, b.x0, b.x0 + b.w);
+    tiles.push([+wrap(b.x0).toFixed(2), +b.y0.toFixed(2), +b.h.toFixed(2), ratio, +b.rot.toFixed(2), b.under ? --bottomZ : ++topZ]);
   }
-  plan.top = mk(HT, T, .0003, c => genEdge(c, HT));
-  plan.bottom = mk(HB, T, .0003, c => genEdge(c, HB));
-  plan.dT = chooseShift(layerEvents(plan.top, HT, 0, T), midEv); plan.dB = chooseShift(layerEvents(plan.bottom, HB, HT+HM, T), midEv);
-  assignOverlaps(plan);
-  return plan;
-}
-function planRects(p) {
-  const R = []; let x = 0;
-  const wrap = v => ((v % T) + T) % T;
-  for (const seg of p.mid) {
-    if (seg.kind === "seg") {
-      const s = seg.w / seg.blocks.reduce((a, b) => a + HM * rho(b), 0); let cx = x;
-      seg.blocks.forEach(b => { const bw = HM * rho(b) * s, lv = []; leaves(b, cx, HT, bw, HM, lv); lv.forEach(r => R.push({x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h})); cx += bw; });
-      x += seg.w;
-    } else if (seg.kind === "reel") { R.push({x0: x, x1: x + PANEL, y0: HT, y1: HT + HM, fixed: true}); x += PANEL; }
-    else {
-      for (const side of ["L", "R"]) { let y = HT;
-        seg[side].forEach(row => { const wd = sumOf(row.list) * row.h, x0 = side === "L" ? x : x + seg.w - wd; let c = 0;
-          row.list.forEach(k => { R.push({x0: x0 + c * row.h, x1: x0 + (c + TILE_RATIOS[k]) * row.h, y0: y, y1: y + row.h}); c += TILE_RATIOS[k]; }); y += row.h; }); }
-      x += seg.w;
-    }
-  }
-  for (const [blocks, H, y0, d] of [[p.top, HT, 0, p.dT], [p.bottom, HB, HT + HM, p.dB]]) {
-    const s = T / blocks.reduce((a, b) => a + H * rho(b), 0); let cx = 0;
-    blocks.forEach(b => { const bw = H * rho(b) * s, lv = []; leaves(b, cx - d, y0, bw, H, lv); lv.forEach(r => { const x0 = wrap(r.x); R.push({x0, x1: x0 + r.w, y0: r.y, y1: r.y + r.h}); }); cx += bw; });
-  }
-  return R;
-}
-function longestSeam(edges) { // edges: [pos, a, b] collinear segments; longest continuous run along one line
-  edges.sort((p, q) => p[0] - q[0]);
-  let best = 0, i = 0;
-  while (i < edges.length) {
-    let j = i; const iv = [];
-    while (j < edges.length && edges[j][0] - edges[i][0] <= .7) { iv.push([edges[j][1], edges[j][2]]); j++; }
-    iv.sort((p, q) => p[0] - q[0]);
-    let cur = null;
-    for (const [a, b] of iv) { if (cur && a <= cur[1] + .8) cur[1] = Math.max(cur[1], b); else cur = [a, b]; best = Math.max(best, cur[1] - cur[0]); }
-    i = j;
-  }
-  return best;
-}
-function scorePlan(p) {
-  const R = planRects(p), vert = [], horiz = [], H100 = HT + HM + HB;
-  R.forEach(r => {
-    vert.push([r.x0, r.y0, r.y1], [r.x1, r.y0, r.y1]);
-    [r.y0, r.y1].forEach(y => { if ([0, HT, HT + HM, H100].every(g => Math.abs(y - g) > 1)) horiz.push([y, r.x0, r.x1]); });
-  });
-  const v = longestSeam(vert), h = longestSeam(horiz);
-  const small = R.filter(r => !r.fixed && (r.x1 - r.x0) * (r.y1 - r.y0) < 700);
-  let cluster = 0;
-  for (let s = 0; s < T; s += 20) cluster = Math.max(cluster, small.filter(r => { const c = (r.x0 + r.x1) / 2; return ((c - s + T) % T) < 120; }).length);
-  const hero = R.filter(r => !r.fixed && (r.x1 - r.x0) * (r.y1 - r.y0) > 1700).length;
-  return Math.max(0, v - 46) * 5 + Math.max(0, h - 55) * .9 + Math.max(0, cluster - 6) * 6 + small.length * .25 - Math.min(hero, 14) * .6;
+  tiles.forEach(t => t[5] += 1 - bottomZ); // all z positive
+  let buried = 0;
+  visible.forEach((v, i) => { if (v < size[i] * .5) buried++; });
+  return {tiles, reelX, islands, buried};
 }
 function frontRadiusNow() {
   const viewHalf = (window.innerWidth / (window.innerHeight / 100)) / 2;
   return Math.max(viewHalf - 10, PANEL / 2 + 22);
 }
-// Can the nine priority films all get a tile of the right shape on the first screen around the showreel?
+// Can the priority films all get a tile of the right shape on the first screen around the showreel?
 function frontFeasible(p) {
-  const R = planRects(p), reel = R.find(r => r.fixed), rx = (reel.x0 + reel.x1) / 2, radius = frontRadiusNow();
-  const need = {"16-9": 0, "2-35": 0, "1": 0};
-  PRIORITY_PROJECT_ORDER.forEach(id => { const pr = projects.find(q => q.id === id); if (pr) need[pr.ratio]++; });
-  const have = {"16-9": 0, "2-35": 0, "1": 0};
-  R.filter(r => !r.fixed).forEach(r => {
-    const c = (r.x0 + r.x1) / 2, d = Math.min(Math.abs(c - rx) % T, T - Math.abs(c - rx) % T);
-    if (d > radius) return;
-    const ratio = (r.x1 - r.x0) / (r.y1 - r.y0);
-    have[ratio < 1.4 ? "1" : ratio < 2.05 ? "16-9" : "2-35"]++;
+  const rx = p.reelX + PANEL / 2, radius = frontRadiusNow(), need = {}, have = {};
+  PRIORITY_PROJECT_ORDER.forEach(id => { const pr = projects.find(q => q.id === id); if (pr) need[pr.ratio] = (need[pr.ratio] || 0) + 1; });
+  p.tiles.forEach(([x, , h, ratio]) => {
+    const d = Math.abs(x + h * TILE_RATIOS[ratio] / 2 - rx) % T;
+    if (Math.min(d, T - d) <= radius) have[ratio] = (have[ratio] || 0) + 1;
   });
-  return Object.keys(need).every(k => have[k] >= need[k] + (k === "16-9" ? 2 : 0));
+  return Object.keys(need).every(k => (have[k] || 0) >= need[k]);
 }
-function buildPlanPool(candidates = 44, keep = 16) {
-  // Several candidate layouts are generated and ranked: fewest long seams and
-  // least clustering of small tiles first. Only layouts that leave room for the
-  // priority films around the showreel are kept (the best few form a pool).
+// Stop at the first layout with room for the priority films (normally the first one tried).
+function buildPlanPool(attempts = 5) {
   const list = [];
-  for (let k = 0; k < candidates; k++) { const cand = buildPlanOnce(); list.push({cand, score: scorePlan(cand), ok: frontFeasible(cand)}); }
-  list.sort((p, q) => (q.ok - p.ok) || (p.score - q.score));
-  return list.slice(0, keep).map(e => e.cand);
+  for (let i = 0; i < attempts; i++) {
+    const plan = buildPlan();
+    if (frontFeasible(plan)) return [plan];
+    list.push(plan);
+  }
+  return list;
 }
 //--pure-end
 // Tiles retain their exact declared ratio. The ratio cycle follows the complete catalogue.
@@ -796,7 +602,7 @@ function distributeRemainingFilms(world) {
   const classKey = s => `${s.ratio}|${s.heroLocked ? "H" : "N"}`;
   const byClass = new Map();
   movable.forEach(s => { const k = classKey(s); if (!byClass.has(k)) byClass.set(k, []); byClass.get(k).push(s); });
-  const iterations = 120000;
+  const iterations = 60000;
   for (let it = 0; it < iterations; it++) {
     const temp = .25 * Math.pow(.004 / .25, it / iterations);
     const a = movable[Math.floor(rand() * movable.length)];
@@ -827,67 +633,27 @@ function applyAssignmentToRun(run, ids) {
   if (slots.length !== ids.length) throw new Error(`Run layout mismatch: ${slots.length} tiles, ${ids.length} assignments`);
   slots.forEach((node, i) => applyProjectToSlot(node, projects.find(p => p.id === ids[i]), i));
 }
-const tone = () => `--t:${Math.floor(rand() * 6)};`;
-function nodeHTML(n, parent) { // tile geometry follows the layout ratio, artwork may come from any project
-  const flex = parent === "col" ? 1 / rho(n) : rho(n);
-  if (n.leaf) {
-    // Geometry only: the film itself is assigned afterwards (see assignment code).
-    return tile({id:"__slot", ratio:n.leaf}, n.ov ? "wall-tile ovl" : "wall-tile", false, `${tone()}flex:${(flex*1000).toFixed(3)} 1 0${n.ov ? `;--ov:${n.ov};--z:${n.z}` : ""}`, n.leaf);
-  }
-  const dir = n.h ? "row" : "col";
-  return `<div class="cx ${dir}" style="flex:${(flex*1000).toFixed(3)} 1 0">${(n.h || n.v).map(c => nodeHTML(c, dir)).join("")}</div>`;
-}
-const exact = (list, row) => list.map((k, i) => tile({id:"__slot", ratio:k}, "wall-tile ovl", false, `${tone()}flex:0 0 calc(var(--h) * ${TILE_RATIOS[k]})${row && row.ov ? `;--ov:${row.ov[i]};--z:${row.z[i]}` : ""}`, k)).join("");
-const layerHTML = (blocks, H, shift) => `<div class="layer strip" style="--h:${H}svh;transform:translateX(-${shift}svh)">${blocks.map(b => nodeHTML(b, "layer")).join("")}</div>`;
   const configs = {
     about: {
-      bands:[
-        {left:["2-35","1"],right:["16-9","4-3"]},
-        {left:["16-9","4-3"],right:["2-35","1"]},
-        {left:["1","4-3"],right:["2-35","16-9"]},
-        {left:["4-3","1"],right:["1","2-35"]},
-        {left:["2-35","16-9"],right:["4-3","1"]}
-      ],
       copy:`<span class="kicker">BEHIND THE CAMERA</span><h1>Lucas<br>Lindgren<span>.</span></h1><p class="info-lead">Cinematographer, filmmaker and editor based in Stockholm.</p><div class="info-body"><p>I work across documentaries, commercials, branded films and other visual projects — moving between cinematography, camera, lighting and editing.</p><p>I’m interested in people, atmosphere and images that serve a story. Available for selected projects in Sweden and internationally.</p></div>`
     },
     rightnow: {
-      bands:[
-        {left:["4-3","1"],right:["2-35","16-9"]},
-        {left:["2-35","1"],right:["16-9","4-3"]},
-        {left:["1","4-3"],right:["16-9","2-35"]},
-        {left:["2-35","16-9"],right:["4-3","1"]},
-        {left:["16-9","4-3"],right:["2-35","1"]}
-      ],
       copy:`<span class="kicker">A CURRENT CHAPTER</span><h2>Right<br>now<span>.</span></h2><div class="current-work"><span class="kicker">IN PRODUCTION</span><h3>DO THE GAME</h3><p>A documentary journey following the people behind the creation of Den of Wolves, and the personal cost of pursuing a dream.</p><span class="current-meta">DOCUMENTARY SERIES · STOCKHOLM</span></div>`
     },
     contact: {
-      bands:[
-        {left:["16-9","4-3"],right:["2-35","1"]},
-        {left:["2-35","1"],right:["4-3","16-9"]},
-        {left:["1","2-35"],right:["16-9","4-3"]},
-        {left:["4-3","1"],right:["2-35","16-9"]},
-        {left:["2-35","16-9"],right:["1","4-3"]}
-      ],
       copy:`<span class="kicker">HAVE SOMETHING IN MIND?</span><h2>Let's make<br>something<span>.</span></h2><a class="contact-email" href="mailto:lucas@lindcine.com">lucas@lindcine.com <span>↗</span></a><span class="contact-location">STOCKHOLM, SWEDEN · AVAILABLE INTERNATIONALLY</span>`
     }
   };
 const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor="${kind}">
   ${configs[kind].copy}
 </div>`;
-function segHTML(s) {
-  if (s.kind === "reel") return reelTile();
-  if (s.kind === "seg") return `<div class="mseg" style="width:${s.w}svh">${layerHTML(s.blocks, HM, 0)}</div>`;
-  const side = rows => rows.map(r => `<div class="mrow" style="--h:${r.h}svh">${exact(r.list, r)}</div>`).join("");
-  const backgroundFile = {about:"about-bg.webp",rightnow:"rightnow-bg.webp",contact:"contact-bg.webp"}[s.kind];
-  return `<div class="island info-copy--${s.kind}" style="width:${ISL}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${backgroundFile}" alt="" loading="eager" decoding="async"><span class="info-backdrop-shade"></span></div><div class="iside l">${side(s.L)}</div><div class="iside r">${side(s.R)}</div>${infoPanel(s.kind)}</div>`;
-}
 // Geometry is shared for a seamless loop, but each repeated world run gets
 // its own project assignment. This prevents identical thumbnail patterns at
 // the loop seam and gives the visible viewport a much larger unique pool.
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v6";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v7";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
@@ -901,15 +667,13 @@ try {
 } catch (_) {}
 let planPool = cachedLayout ? [cachedLayout.plan] : buildPlanPool();
 let plan = planPool[0];
+const BACKGROUNDS = {about:"about-bg.webp", rightnow:"rightnow-bg.webp", contact:"contact-bg.webp"};
 function buildRunHTML() {
-  // Assign the priority catalogue first to the middle band around the showreel.
-  // Skin — Short Film leads the 2.35:1 priority pool so its first placement is
-  // allocated in this middle-band pass, before top and bottom bands are built.
-  // DOM order remains top / middle / bottom.
-  const midHTML = `<div class="mid">${plan.mid.map(segHTML).join("")}</div>`;
-  const topHTML = layerHTML(plan.top, HT, plan.dT);
-  const bottomHTML = layerHTML(plan.bottom, HB, plan.dB);
-  return topHTML + midHTML + bottomHTML;
+  const tiles = plan.tiles.map(([x, y, h, ratio, rot, z], i) => tile({id:"__slot", ratio}, "wall-tile ovl", false,
+    `--t:${i % 6};left:${x}svh;top:${y}svh;width:${(h * TILE_RATIOS[ratio]).toFixed(2)}svh;height:${h}svh;--rot:${rot}deg;--z:${z}`, ratio)).join("");
+  const reel = reelTile().replace('class="tile reel-tile"', `class="tile reel-tile" style="left:${plan.reelX.toFixed(2)}svh"`);
+  const islands = plan.islands.map(({kind, x}) => `<div class="island info-copy--${kind}" style="left:${x.toFixed(2)}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${BACKGROUNDS[kind]}" alt="" decoding="async"><span class="info-backdrop-shade"></span></div>${infoPanel(kind)}</div>`).join("");
+  return islands + reel + tiles;
 }
 const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRunHTML()}</div>`;
 
@@ -961,25 +725,6 @@ function render() {
   const counts = {};
   ids.forEach(id => counts[id] = (counts[id] || 0) + 1);
   console.info("LINDCINE wall:", {tiles: ids.length, films: Object.keys(counts).length, copiesPerFilm: [Math.min(...Object.values(counts)), Math.max(...Object.values(counts))]});
-}
-
-function setWallGradientPositions() {
-  // V101+ — read every rect first, then write: interleaving them forced a full
-  // layout for each of the ~2000 tiles (the single biggest start-up cost on mobile).
-  const writes = [];
-  track.querySelectorAll(".world-run").forEach(run => {
-    const runRect = run.getBoundingClientRect();
-    const runWidth = runRect.width || run.offsetWidth;
-    if (!runWidth) return;
-    run.querySelectorAll(".tile").forEach(tile => {
-      const rect = tile.getBoundingClientRect();
-      writes.push([tile, runWidth, Math.max(0, Math.min(runWidth - rect.width, rect.left - runRect.left))]);
-    });
-  });
-  for (const [tile, runWidth, x] of writes) {
-    tile.style.setProperty("--wall-gradient-width", `${runWidth}px`);
-    tile.style.setProperty("--wall-gradient-x", `${-x}px`);
-  }
 }
 
 function middleRun() {
@@ -1204,7 +949,7 @@ function fitPreviewFrame(frame, tileNode, project) {
     frame.style.height = "100%";
     return;
   }
-  const rect = tileNode.getBoundingClientRect();
+  const rect = {width: tileNode.offsetWidth, height: tileNode.offsetHeight}; // unaffected by the tilt
   if (!rect.width || !rect.height) return;
   const zoom = project.zoom || 1;
   const tileRatio = rect.width / rect.height;
@@ -1652,17 +1397,15 @@ bindTiles();
 requestAnimationFrame(() => {
   measure();
   measureNav();
-  setWallGradientPositions();
   updateNavState();
   playIntro();
 });
 if (document.fonts?.ready) document.fonts.ready.then(() => { measureNav(); updateNavState(); });
-window.addEventListener("resize", () => requestAnimationFrame(() => {
-  measure(true);
-  measureNav();
-  setWallGradientPositions();
-  updateNavState();
-}));
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { measure(true); measureNav(); updateNavState(); }, 120);
+});
 
 /* Subtle horizontal motion blur. Navigation flights get a small extra lift;
    the filter fades away as soon as horizontal movement settles. */

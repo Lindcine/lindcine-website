@@ -73,23 +73,11 @@ button{font:inherit;color:inherit}
 
 /* v3: continuous rows, 2- or 3-row middle layer, 3px gutters, ragged info holes */
 .world-run{display:flex;flex-direction:column;flex:0 0 var(--T);width:var(--T);height:100svh}
-.mrow{display:flex;flex:0 0 var(--h,25svh);height:var(--h,25svh);width:100%}
 /* Tile separators use an inset shadow; no texture overlays are applied. */
 
 /* v4: layers of block trees, stair-stepped info holes, hover dimming */
 :root{--T:2400svh;--R:112.8svh}
-.strip{width:var(--T)}
-.layer{display:flex;flex:0 0 var(--h);height:var(--h)}
-.mid{display:flex;flex:0 0 48svh;height:48svh;width:var(--T)}
-.mseg{display:flex;flex:0 0 auto;height:48svh}
-.cx{display:flex;min-width:0;min-height:0}
-.cx.row{flex-direction:row}
-.cx.col{flex-direction:column}
 .island{position:relative;flex:0 0 auto;height:48svh}
-.iside{position:absolute;top:0;height:100%;display:flex;flex-direction:column}
-.iside.l{left:0}
-.iside.r{right:0;align-items:flex-end}
-.iside .mrow{width:auto}
 .island .info-copy{position:absolute;left:58svh;top:0;width:100svh;height:48svh;flex:none;padding:2svh 0;background:none;z-index:2}
 .island .info-copy h1,.island .info-copy h2{font-size:clamp(28px,3.6vw,60px)}
 /* hover: after a moment the other tiles fade slowly darker; they recover quickly */
@@ -215,7 +203,6 @@ body.player-open{overflow:hidden}
 .island{isolation:isolate}
 .island>.info-backdrop{position:absolute;inset:0;z-index:0;width:100%;height:100%}
 .island>.info-backdrop::before{transform:none;opacity:var(--backdrop-opacity,.25)}
-.island .iside{z-index:1}
 .island.info-copy--about>.info-backdrop::before{background-position:56% 30%}
 .island.info-copy--rightnow>.info-backdrop::before{background-position:50% 45%}
 .island.info-copy--contact>.info-backdrop::before{background-position:55% 38%}
@@ -242,7 +229,7 @@ body.player-open{overflow:hidden}
 .island > .info-backdrop .info-backdrop-shade{
   background:linear-gradient(90deg,rgba(8,9,10,.08),rgba(8,9,10,.18))!important;
 }
-.island > .iside,.island > .info-copy{position:relative;z-index:1}
+.island > .info-copy{position:relative;z-index:1}
 
 /* V49.3 — restore the information island content layer and image backdrops. */
 .island{isolation:isolate}
@@ -257,7 +244,6 @@ body.player-open{overflow:hidden}
   position:absolute;inset:0;
   background:linear-gradient(90deg,rgba(8,9,10,.12),rgba(8,9,10,.28))!important;
 }
-.island > .iside{position:absolute!important;z-index:1!important}
 .island > .info-copy{
   position:absolute!important;left:58svh!important;top:0!important;
   width:100svh!important;height:48svh!important;flex:none!important;
@@ -307,7 +293,6 @@ body.player-open{overflow:hidden}
   position:absolute!important;inset:0!important;z-index:1!important;display:block!important;
   background:linear-gradient(90deg,rgba(5,7,8,.36),rgba(5,7,8,.48))!important;
 }
-.island > .iside{z-index:2!important}
 .island > .info-copy{
   position:absolute!important;left:58svh!important;top:0!important;
   width:100svh!important;height:48svh!important;z-index:3!important;
@@ -503,8 +488,6 @@ body.player-open{overflow:hidden}
 }
 
 /* V50.2 — four compact rows through the middle mosaic; the showreel remains the sole large centrepiece. */
-.mseg{flex-direction:row}
-.mseg > .layer{flex:0 0 100%;width:100%;height:100%}
 /* Preview players are cropped by the tile viewport, never letterboxed inside it. */
 .tile-preview-frame{background:transparent}
 
@@ -1018,4 +1001,24 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 }
 .tile[data-id="new11"]:hover .tile-media .tile-poster{
   transform:scale(1.10)!important;
+}
+
+/* V107 — scrapbook wall: free placement inside each run. The runs must not clip or isolate,
+   so tiles can cross from one loop copy into the next. */
+.world-run{display:block;position:relative}
+.tile.wall-tile{position:absolute;z-index:var(--z);rotate:var(--rot)}
+.tile.reel-tile{position:absolute;top:26svh;height:48svh;z-index:2000}
+.island{position:absolute!important;top:14svh;width:210svh;height:72svh;z-index:0;overflow:hidden}
+.island > .info-backdrop{-webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);mask-image:radial-gradient(closest-side,#000 55%,transparent 100%)}
+.island > .info-copy{position:absolute!important;top:12svh;height:48svh}
+@media (min-width:761px){.island > .info-copy{left:55svh!important}}
+/* copy must always fit the open area between the tiles, also on short screens */
+.island > .info-copy h1,.island > .info-copy h2{font-size:min(60px,max(28px,3.6vw),7svh)!important}
+.island > .info-copy h3{font-size:min(30px,max(18px,2vw),3.4svh)}
+.island > .info-copy p{font-size:min(15px,max(11px,.95vw),1.9svh)!important;line-height:1.45}
+.island > .info-copy .info-lead{font-size:min(18px,max(13px,1.2vw),2.2svh)!important}
+.island > .info-copy{gap:1.4svh!important}
+@media (max-aspect-ratio:4/5){
+  .island > .info-copy h1,.island > .info-copy h2{font-size:30px!important}
+  .island > .info-copy p{font-size:12px!important}
 }
