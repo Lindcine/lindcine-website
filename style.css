@@ -1006,7 +1006,7 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 /* V108 — scrapbook wall: free placement inside each run. The runs must not clip or isolate,
    so tiles can cross from one loop copy into the next. */
 .world-run{display:block;position:relative}
-.tile.wall-tile{position:absolute;z-index:var(--z);box-shadow:0 0 0 3px var(--bg),0 .5svh 1.8svh rgba(0,0,0,.6)}
+.tile.wall-tile{position:absolute;z-index:var(--z);box-shadow:0 0 0 1.5px var(--bg),0 .5svh 1.8svh rgba(0,0,0,.6)}
 .tile.reel-tile{position:absolute;top:26svh;height:48svh;z-index:2000}
 .island{position:absolute!important;top:14svh;width:210svh;height:72svh;z-index:0;overflow:hidden}
 .island > .info-copy{position:absolute!important;top:15svh!important;bottom:auto!important;height:45svh!important;justify-content:safe center!important}
