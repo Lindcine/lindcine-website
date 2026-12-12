@@ -1003,14 +1003,13 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   transform:scale(1.10)!important;
 }
 
-/* V107 — scrapbook wall: free placement inside each run. The runs must not clip or isolate,
+/* V108 — scrapbook wall: free placement inside each run. The runs must not clip or isolate,
    so tiles can cross from one loop copy into the next. */
 .world-run{display:block;position:relative}
-.tile.wall-tile{position:absolute;z-index:var(--z);rotate:var(--rot)}
+.tile.wall-tile{position:absolute;z-index:var(--z);box-shadow:0 0 0 3px var(--bg),0 .5svh 1.8svh rgba(0,0,0,.6)}
 .tile.reel-tile{position:absolute;top:26svh;height:48svh;z-index:2000}
 .island{position:absolute!important;top:14svh;width:210svh;height:72svh;z-index:0;overflow:hidden}
-.island > .info-backdrop{-webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);mask-image:radial-gradient(closest-side,#000 55%,transparent 100%)}
-.island > .info-copy{position:absolute!important;top:12svh;height:48svh}
+.island > .info-copy{position:absolute!important;top:15svh!important;bottom:auto!important;height:45svh!important;justify-content:safe center!important}
 @media (min-width:761px){.island > .info-copy{left:55svh!important}}
 /* copy must always fit the open area between the tiles, also on short screens */
 .island > .info-copy h1,.island > .info-copy h2{font-size:min(60px,max(28px,3.6vw),7svh)!important}
