@@ -316,12 +316,24 @@ function buildPlan() {
   const reach = (k, x0, x1, fn) => { let v = edge(k, x0); for (let x = x0; x <= x1; x += 4) v = fn(v, edge(k, x)); return fn(v, edge(k, x1)); };
 
   const context = [], tiles = [];
+  // Few films are 1:1 or 2.35:1. Never put more of those tiles on one screen than there are films to fill
+  // them with (each may have at most 3 same-shape neighbours); use 16:9 there instead.
+  const scarce = [];
+  function ratioAt(x) {
+    const ratio = pickRatio(context);
+    if (ratio === "16-9") return ratio;
+    const near = scarce.filter(o => o.ratio === ratio && Math.abs(((o.x - x) % T + T * 1.5) % T - T / 2) < 380);
+    if (near.length > 3 || near.some(o => o.neighbours > 2)) { context[context.length - 1] = "16-9"; return "16-9"; }
+    near.forEach(o => o.neighbours++);
+    scarce.push({ratio, x, neighbours: near.length});
+    return ratio;
+  }
   // Fill one lane from A to B. The first tile starts exactly at A and the last ends exactly at B.
   function run(lane, A, B, heroes) {
     const list = [], L = B - A;
     let total = 0;
     while (total < L) {
-      const ratio = pickRatio(context), r = TILE_RATIOS[ratio];
+      const ratio = ratioAt(A + total), r = TILE_RATIOS[ratio];
       const top = reach(lane, A + total, A + total + 26 * r, Math.min), bottom = reach(lane + 1, A + total, A + total + 26 * r, Math.max);
       const e1 = lane ? between(...OVER) : between(0, 1), e2 = lane < 3 ? between(...OVER) : between(0, 1);
       const t = {ratio, r, e1, e2, h: bottom - top + e1 + e2, ov: list.length ? between(...OVER) : 0, hero: false};
@@ -523,7 +535,7 @@ function collectWorldSlots(run) {
     const r = node.getBoundingClientRect();
     const cx = (r.left - runRect.left + r.width / 2) / unit;
     return {node, i, ratio: node.dataset.ratio, x: ((cx % T) + T) % T, y: (r.top - runRect.top + r.height / 2) / unit,
-            area: (r.width * r.height) / (unit * unit), pinned: false, project: null, hero: (r.width * r.height) / (unit * unit) > HERO_AREA, heroLocked: false};
+            area: (r.width * r.height) / (unit * unit), w: r.width / unit, pinned: false, project: null, hero: (r.width * r.height) / (unit * unit) > HERO_AREA, heroLocked: false};
   });
   const reel = run.querySelector('.reel-tile').getBoundingClientRect();
   const reelX = ((((reel.left - runRect.left + reel.width / 2) / unit) % T) + T) % T;
@@ -654,6 +666,31 @@ function distributeRemainingFilms(world) {
   }
 }
 
+// Hard rule: the same clip is never visible twice on one screen. "One screen" is the space between two
+// tiles, set generously (at least 260 svh, wider than a 21:9 window) so resizing does not break it.
+function enforceUniqueOnScreen({slots}) {
+  const view = Math.max(260, window.innerWidth / (window.innerHeight / 100) + 20);
+  const near = slots.map(a => slots.filter(b => a !== b && a.ratio === b.ratio && torusDx(a.x, b.x) - (a.w + b.w) / 2 < view));
+  const copies = new Map();
+  slots.forEach(s => copies.set(s.project.id, (copies.get(s.project.id) || 0) + 1));
+  const clashes = (slot, id) => near[slot.i].filter(o => o.project.id === id).length;
+  for (let pass = 0; pass < 40; pass++) {
+    let changed = false;
+    for (const slot of slots) {
+      if (slot.pinned || !clashes(slot, slot.project.id)) continue;
+      // Fewest clashes first, then keep priority films on big tiles, then the least used film.
+      const score = p => clashes(slot, p.id) * 1000 + (slot.hero && !PRIORITY_PROJECT_IDS.has(p.id) ? 100 : 0) + (copies.get(p.id) || 0) + rand() * .5;
+      const options = projectPools[slot.ratio].filter(p => p.id !== "doc" && p.id !== slot.project.id);
+      if (!options.length) continue;
+      const pick = options.map(p => [score(p), p]).sort((a, b) => a[0] - b[0])[0][1];
+      copies.set(slot.project.id, copies.get(slot.project.id) - 1);
+      copies.set(pick.id, (copies.get(pick.id) || 0) + 1);
+      slot.project = pick; changed = true;
+    }
+    if (!changed) break;
+  }
+}
+
 function commitWorldAssignment(world) {
   world.slots.forEach(s => applyProjectToSlot(s.node, s.project, s.i));
   return world.slots.map(s => s.project.id);
@@ -683,7 +720,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v8";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v9";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
@@ -746,6 +783,7 @@ function render() {
     placePriorityFilms(world);
   }
   distributeRemainingFilms(world);
+  enforceUniqueOnScreen(world);
   const ids = commitWorldAssignment(world);
   // Identical copies before and after: the endless-scroll jump is invisible.
   track.insertAdjacentHTML("afterbegin", renderRun(0));
