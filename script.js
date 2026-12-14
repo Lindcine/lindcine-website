@@ -857,6 +857,7 @@ function clearInfoPanelHover() {
   document.body.classList.remove("info-hover");
 }
 function activateInfoPanel(panel) {
+  setHovered(null);
   if (!panel) return;
   if (activeInfoPanel === panel) return;
   stopActive();
@@ -1097,6 +1098,7 @@ function mountProjectPreview(tileNode, project) {
 }
 
 function openProjectPlayer(tileNode, project) {
+  setHovered(null);
   if (!project || !project.video) return;
   stopActive();
   lastFocusedTile = tileNode;
@@ -1207,68 +1209,130 @@ function openReel(tileNode) {
 
 /* ---- Lift on hover. The clips lying on top of the hovered one glide apart, it moves to the top of the pile,
    and they glide back underneath. Leaving plays the same move in reverse. ---- */
-const LIFT_DELAY = 60, LIFT_TIME = 950; // ms: a very short dwell, then one continuous move
-const LIFT_PREVIEW = .7;                // the preview starts this far into the move
-const lifts = new WeakMap();
-let liftZ = 2500; // above every wall tile and above the showreel (2000)
-const raised = new Set(); // only one clip at a time may be on its way up or staying up
+const LIFT_DELAY = 450, LIFT_TIME = 900; // ms: rest on a clip, then one continuous move
+let liftZ = 2500;                         // above every wall tile and above the showreel (2000)
+// Only ONE clip is ever raised or moving. A new one waits until the old one is back, so nothing can
+// stack two movements on each other and make edges jitter.
+const lift = {up: null, want: null, ready: null, busy: false};
 
-// What lies on top of this clip, and how far must it give way to stop covering it?
+const worldBox = n => { const x = n.offsetLeft + n.parentElement.offsetLeft, y = n.offsetTop; return {l: x, t: y, r: x + n.offsetWidth, b: y + n.offsetHeight}; };
+// Which clips lie on top of this one, and how far must each move to stop covering it?
 function coveringTiles(node) {
-  const box = n => { const x = n.offsetLeft + n.parentElement.offsetLeft, y = n.offsetTop; return {l: x, t: y, r: x + n.offsetWidth, b: y + n.offsetHeight}; };
-  const z = n => +n.style.getPropertyValue("--z");
-  const a = box(node), mine = z(node), found = [];
-  for (const other of track.querySelectorAll(".wall-tile, .reel-tile")) {
-    const isReel = other.classList.contains("reel-tile");
-    if (other === node || (!isReel && z(other) < mine)) continue;
-    const b = box(other), ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+  const z = n => +n.style.getPropertyValue("--z"), a = worldBox(node), mine = z(node), found = [];
+  for (const other of track.querySelectorAll(".wall-tile")) {
+    if (other === node || z(other) < mine) continue;
+    const b = worldBox(other), ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
     if (ox <= 0 || oy <= 0) continue;
     const sx = b.l + b.r > a.l + a.r ? 1 : -1, sy = b.t + b.b > a.t + a.b ? 1 : -1;
-    // shortest way out, always away from the hovered clip
     const outX = sx > 0 ? a.r - b.l : b.r - a.l, outY = sy > 0 ? a.b - b.t : b.b - a.t;
-    const sideways = outX < outY, far = (sideways ? outX : outY) + 8;
-    found.push({node: other, isReel, far, side: sideways ? (sx > 0 ? 3 : 1) : (sy > 0 ? 0 : 2), // top right bottom left
-      x: sideways ? sx * far : 0, y: sideways ? 0 : sy * far});
+    found.push({node: other, x: outX < outY ? sx * (outX + 8) : 0, y: outX < outY ? 0 : sy * (outY + 8)});
   }
   return found;
 }
-// One smooth swell: eases out, turns at the middle without stopping, eases back.
-const SWELL = Array.from({length: 25}, (_, i) => Math.sin(Math.PI * i / 24) ** 1.6);
-function giveWay(c) {
-  if (c.isReel) { // the showreel itself stays put; only its overlapping edge draws back
-    const inset = v => `inset(${[0, 1, 2, 3].map(side => side === c.side ? (c.far * v).toFixed(1) + "px" : "0px").join(" ")})`;
-    return c.node.animate(SWELL.map(v => ({clipPath: inset(v)})), {duration: LIFT_TIME});
+// The showreel never moves. Instead the raised clip starts with a hole exactly where the showreel covers it
+// (so changing the stacking order shows nothing) and then grows smoothly over the showreel's edge.
+function reelHole(node) {
+  const a = worldBox(node), w = a.r - a.l, h = a.b - a.t, M = 90; // M: room for the shadow
+  for (const reel of track.querySelectorAll(".reel-tile")) {
+    const b = worldBox(reel);
+    const x0 = Math.max(0, b.l - a.l), x1 = Math.min(w, b.r - a.l), y0 = Math.max(0, b.t - a.t), y1 = Math.min(h, b.b - a.t);
+    if (x1 <= x0 || y1 <= y0) continue;
+    const left = x0 < .5, right = x1 > w - .5, top = y0 < .5, bottom = y1 > h - .5;
+    return grown => { // 0 = hidden behind the showreel, 1 = fully in front
+      let L = left ? -M : x0, R = right ? w + M : x1, T = top ? -M : y0, B = bottom ? h + M : y1;
+      if (right && !left) { L = x0 + (w - x0) * grown; R = w + M * (1 - grown); }
+      if (left && !right) { R = x1 * (1 - grown); L = -M * (1 - grown); }
+      if (bottom && !top) { T = y0 + (h - y0) * grown; B = h + M * (1 - grown); }
+      if (top && !bottom) { B = y1 * (1 - grown); T = -M * (1 - grown); }
+      const points = [[-M, -M], [w + M, -M], [w + M, h + M], [-M, h + M], [-M, -M], [L, T], [L, B], [R, B], [R, T], [L, T], [-M, -M]];
+      return `polygon(evenodd, ${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(", ")})`;
+    };
   }
-  return c.node.animate(SWELL.map(v => ({translate: `${(c.x * v).toFixed(1)}px ${(c.y * v).toFixed(1)}px`})), {duration: LIFT_TIME, composite: "add"});
+  return null;
 }
-function setLift(node, up, done) {
-  if (up) { raised.forEach(other => { if (other !== node) setLift(other, false); }); raised.add(node); }
-  else raised.delete(node);
-  const s = lifts.get(node) || {up: false, want: false, busy: false, done: null};
-  lifts.set(node, s);
-  s.want = up; s.done = up ? done : null;
-  stepLift(node, s);
-}
-function stepLift(node, s) {
-  const finish = () => { if (s.want && s.done) { s.done(); s.done = null; } };
-  if (s.busy) return;
-  if (s.up === s.want) { if (s.up) finish(); return; }
-  const up = s.want, swap = () => { node.style.zIndex = up ? String(++liftZ) : ""; };
-  node.classList.toggle("is-rising", up); // zoom and shadow run for exactly as long as the move
-  const covering = window.matchMedia("(prefers-reduced-motion: reduce)").matches || !node.animate ? [] : coveringTiles(node);
-  const clock = covering.map(giveWay)[0];
-  if (!clock) swap();
-  s.busy = true;
+// One smooth swell: away, turn without stopping, and back.
+const SWELL = Array.from({length: 25}, (_, i) => Math.sin(Math.PI * i / 24) ** 1.6);
+
+function runLift(node, up) {
+  lift.busy = true;
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || !node.animate;
+  const covering = still ? [] : coveringTiles(node), hole = still ? null : reelHole(node);
+  const time = still ? 0 : (covering.length ? LIFT_TIME : LIFT_TIME * .65) * (up ? 1 : .8);
+  // The change of order happens while nothing overlaps: half way if clips must make room, otherwise at once/at the end.
+  const swapAt = covering.length ? .5 : up ? 0 : 1;
+  node.classList.toggle("is-rising", up);
+  covering.forEach(c => c.node.animate(SWELL.map(v => ({translate: `${(c.x * v).toFixed(1)}px ${(c.y * v).toFixed(1)}px`})), {duration: time}));
+  let swapped = false, grow = null;
+  const swap = () => {
+    swapped = true;
+    if (up) {
+      if (hole) node.style.clipPath = hole(0);
+      node.style.zIndex = String(++liftZ);
+      if (hole) grow = node.animate([{clipPath: hole(0)}, {clipPath: hole(1)}],
+        {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.4,0,.4,1)", fill: "forwards"});
+    } else {
+      grow?.cancel(); node.liftGrow?.cancel();
+      node.style.zIndex = ""; node.style.clipPath = "";
+    }
+  };
+  if (!up && hole) { // draw back behind the showreel before the order changes
+    node.liftGrow?.cancel();
+    node.liftGrow = node.animate([{clipPath: hole(1)}, {clipPath: hole(0)}],
+      {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.6,0,.6,1)", fill: "forwards"});
+  }
   const start = performance.now();
-  let swapped = !clock;
   const tick = now => {
-    const t = clock ? (clock.playState === "finished" ? LIFT_TIME : Number(clock.currentTime) || 0) : now - start;
-    if (!swapped && t >= LIFT_TIME / 2) { swapped = true; swap(); } // nothing overlaps right now, so this is invisible
-    if (up && t >= LIFT_TIME * LIFT_PREVIEW && swapped) finish();
-    if (t < LIFT_TIME) { requestAnimationFrame(tick); return; }
-    s.busy = false; s.up = up; stepLift(node, s);
+    const t = time ? Math.min(1, (now - start) / time) : 1;
+    if (!swapped && t >= swapAt) { swap(); if (up && grow) node.liftGrow = grow; }
+    if (up && t >= .7 && lift.want === node) { lift.ready?.(); lift.ready = null; } // preview starts within the move
+    if (t < 1) { requestAnimationFrame(tick); return; }
+    if (up) { node.liftGrow?.cancel(); node.style.clipPath = ""; }
+    lift.up = up ? node : null; lift.busy = false;
+    pumpLift();
   };
   requestAnimationFrame(tick);
+}
+function pumpLift() {
+  if (lift.busy) return;
+  if (lift.up && lift.up !== lift.want) runLift(lift.up, false);
+  else if (!lift.up && lift.want) runLift(lift.want, true);
+  else if (lift.up) { lift.ready?.(); lift.ready = null; }
+}
+
+/* Hover is decided by the pointer's own movement. Clips gliding under a resting pointer therefore never
+   start or stop anything, which is what made edges dance. */
+let hovered = null;
+const pointer = {x: -1, y: -1};
+function setHovered(node) {
+  if (node === hovered) return;
+  clearTimeout(hoverTimer);
+  const old = hovered;
+  hovered = node;
+  if (old) {
+    if (activeTile === old && !old.classList.contains("is-full")) stopActive();
+    if (old.classList.contains("reel-tile")) old.classList.remove("is-rising");
+    else if (lift.want === old) { lift.want = null; lift.ready = null; pumpLift(); }
+  }
+  if (!node) return;
+  const isReel = node.classList.contains("reel-tile");
+  hoverTimer = window.setTimeout(() => {
+    if (isReel) { node.classList.add("is-rising"); activate(node); return; }
+    lift.want = node; lift.ready = () => activate(node); pumpLift();
+  }, isReel ? 180 : LIFT_DELAY);
+}
+const holdsPointer = node => { const r = node.getBoundingClientRect(); return pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom; };
+function bindHover() {
+  viewport.addEventListener("pointermove", event => {
+    if (event.pointerType === "touch") return;
+    pointer.x = event.clientX; pointer.y = event.clientY;
+    // the raised clip keeps the hover for as long as the pointer is inside it
+    if (hovered && hovered === lift.want && holdsPointer(hovered)) return;
+    setHovered(event.target.closest?.(".tile") || null);
+  });
+  viewport.addEventListener("pointerleave", () => setHovered(null));
+  viewport.addEventListener("scroll", () => { if (hovered && !holdsPointer(hovered)) setHovered(null); }, {passive: true});
+  track.addEventListener("focusin", event => { const tile = event.target.closest(".tile"); if (tile?.matches(":focus-visible")) setHovered(tile); });
+  track.addEventListener("focusout", event => { if (event.target.closest(".tile") === hovered) setHovered(null); });
 }
 
 function bindTiles() {
@@ -1323,26 +1387,6 @@ function bindTiles() {
     });
   });
   track.querySelectorAll(".tile").forEach(tileNode => {
-    const isReel = tileNode.classList.contains("reel-tile");
-    // wait, lift, then play. Passing the mouse across the wall does nothing.
-    const enter = delay => {
-      clearTimeout(hoverTimer);
-      hoverTimer = window.setTimeout(() => {
-        if (isReel) { tileNode.classList.add("is-rising"); activate(tileNode); }
-        else setLift(tileNode, true, () => activate(tileNode));
-      }, delay);
-    };
-    const leave = () => {
-      clearTimeout(hoverTimer);
-      if (activeTile === tileNode && !tileNode.classList.contains("is-full")) stopActive();
-      if (isReel) tileNode.classList.remove("is-rising"); else setLift(tileNode, false);
-    };
-    tileNode.addEventListener("mouseenter", () => {
-      if (window.matchMedia("(hover: hover)").matches) enter(LIFT_DELAY);
-    });
-    tileNode.addEventListener("mouseleave", leave);
-    tileNode.addEventListener("focus", () => { if (tileNode.matches(":focus-visible")) enter(0); });
-    tileNode.addEventListener("blur", leave);
     tileNode.addEventListener("click", event => {
       if (event.target.closest("a")) return;
       if (tileNode.classList.contains("reel-tile")) {
@@ -1583,6 +1627,7 @@ render();
 decorateTiles();
 watchVisibility();
 bindTiles();
+bindHover();
 bindTrailer();
 requestAnimationFrame(() => {
   measure();
