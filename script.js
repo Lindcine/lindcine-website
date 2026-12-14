@@ -79,7 +79,7 @@ let activeInfoPanel = null;
 let hoverTimer = 0;
 let noteTimer = 0;
 let noteTypeTimer = 0;
-let dimTimer = 0;
+let dimTimer = 0; // showreel only
 let dragging = false;
 let dragX = 0;
 let dragScroll = 0;
@@ -266,7 +266,7 @@ function pickRatio(ctx) {
    A plan tile is [x, y, height, ratio, z]. All geometry in svh.
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
 const T = 2400, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
-const DRIFT = 2.5, OVER = [.5, 2.4], HERO = 1.2, HERO_EVERY = 4;
+const DRIFT = 2.5, OVER = [.5, 2.4], HERO = 1.22, HERO_EVERY = 3;
 // How much of a clip can be seen (share of 60 sample points not covered by anything higher in the pile).
 function visibleShare(t, near) {
   let seen = 0;
@@ -329,11 +329,14 @@ function buildPlan() {
     return ratio;
   }
   // Fill one lane from A to B. The first tile starts exactly at A and the last ends exactly at B.
-  function run(lane, A, B, heroes) {
+  function run(lane, A, B, heroes, firstRatio) {
     const list = [], L = B - A;
     let total = 0;
     while (total < L) {
-      const ratio = ratioAt(A + total), r = TILE_RATIOS[ratio];
+      let ratio;
+      if (firstRatio && !list.length) { ratio = firstRatio; context.push(ratio); scarce.push({ratio, x: A, neighbours: 0}); }
+      else ratio = ratioAt(A + total);
+      const r = TILE_RATIOS[ratio];
       const top = reach(lane, A + total, A + total + 26 * r, Math.min), bottom = reach(lane + 1, A + total, A + total + 26 * r, Math.max);
       const e1 = lane ? between(...OVER) : between(0, 1), e2 = lane < 3 ? between(...OVER) : between(0, 1);
       const t = {ratio, r, e1, e2, h: bottom - top + e1 + e2, ov: list.length ? between(...OVER) : 0, hero: false};
@@ -362,10 +365,11 @@ function buildPlan() {
     });
   }
   const sprinkle = list => { // a big tile now and then, never at the end of a run (that is beside the text)
-    for (let i = 2 + Math.floor(rand() * 3); i < list.length - 2; i += HERO_EVERY + Math.floor(rand() * 3)) list[i].hero = rand() < .5;
+    for (let i = 2 + Math.floor(rand() * 3); i < list.length - 2; i += HERO_EVERY + Math.floor(rand() * 2)) list[i].hero = rand() < .6;
   };
-  const phase = [rand() * 60, 0, 0, rand() * 60];
-  run(0, phase[0], phase[0] + T + 2, () => {}); // no big tiles in the outer lanes: they would reach into the text
+  // The outer lanes start right above and below the showreel with a 2.35:1 tile (Skin and The Beauty of Golf).
+  const reelMid = reelX + PANEL / 2, phase = [reelMid - between(20, 52), 0, 0, reelMid - between(20, 52)];
+  run(0, phase[0], phase[0] + T + 2, () => {}, "2-35"); // no big tiles in the outer lanes: they would reach into the text
   [1, 2].forEach(lane => {
     let from = reelX + PANEL - 3;
     islands.forEach((s, i) => {
@@ -374,24 +378,25 @@ function buildPlan() {
     });
     run(lane, from, reelX + T + 3, list => { sprinkle(list); list[list.length - 1].hero = true; });
   });
-  run(3, phase[3], phase[3] + T + 2, () => {});
-  tiles.forEach(t => { t.w = t.h * TILE_RATIOS[t.ratio]; });
-  restack(tiles);
-  return {tiles: tiles.map(t => [+t.x.toFixed(2), +t.y.toFixed(2), +t.h.toFixed(2), t.ratio, t.z]), reelX, islands};
+  run(3, phase[3], phase[3] + T + 2, () => {}, "2-35");
+  return {raw: tiles, reelX, islands, tiles: tiles.map(t => [+t.x.toFixed(2), +t.y.toFixed(2), +t.h.toFixed(2), t.ratio, 0])};
 }
-function frontRadiusNow() {
-  const viewHalf = (window.innerWidth / (window.innerHeight / 100)) / 2;
-  return Math.max(viewHalf - 10, PANEL / 2 + 22);
-}
-// Can the priority films all get a tile of the right shape on the first screen around the showreel?
-function frontFeasible(p) {
-  const rx = p.reelX + PANEL / 2, radius = frontRadiusNow(), need = {}, have = {};
+// How many of the priority films can get a tile of the right shape on the first screen?
+function frontCount(p) {
+  const rx = p.reelX + PANEL / 2, need = {}, have = {};
   PRIORITY_PROJECT_ORDER.forEach(id => { const pr = projects.find(q => q.id === id); if (pr) need[pr.ratio] = (need[pr.ratio] || 0) + 1; });
   p.tiles.forEach(([x, , h, ratio]) => {
-    const d = Math.abs(x + h * TILE_RATIOS[ratio] / 2 - rx) % T;
-    if (Math.min(d, T - d) <= radius) have[ratio] = (have[ratio] || 0) + 1;
+    const w = h * TILE_RATIOS[ratio], d = Math.abs(x + w / 2 - rx) % T;
+    if (onFirstScreen(Math.min(d, T - d), w) >= .5) have[ratio] = (have[ratio] || 0) + 1;
   });
-  return Object.keys(need).every(k => (have[k] || 0) >= need[k]);
+  return Object.keys(need).reduce((n, k) => n + Math.min(need[k], have[k] || 0), 0);
+}
+// Settle the stacking order (the costly part), then drop the working data.
+function finishPlan(p) {
+  p.raw.forEach(t => { t.w = t.h * TILE_RATIOS[t.ratio]; });
+  restack(p.raw);
+  p.raw.forEach((t, i) => { p.tiles[i][4] = t.z; });
+  delete p.raw;
 }
 // Lower is better: buried clips and long straight seams, measured on a 1 svh picture of the wall.
 function scorePlan(p) {
@@ -420,10 +425,12 @@ function scorePlan(p) {
   const worst = Math.min(...seen.map((n, i) => n / total[i]));
   return Math.max(0, .75 - worst) * 500 + Math.max(0, vertical - 30) * 2 + Math.max(0, horizontal - 60) * .6;
 }
-// A handful of candidates; keep those with room for the priority films, best score first.
-function buildPlanPool(candidates = 16) {
-  const list = Array.from({length: candidates}, () => { const plan = buildPlan(); return {plan, ok: frontFeasible(plan), score: scorePlan(plan)}; });
-  list.sort((a, b) => (b.ok - a.ok) || (a.score - b.score));
+// Make many cheap rough layouts, then spend time only on the few that fit the most priority films.
+function buildPlanPool(candidates = 32) {
+  const rough = Array.from({length: candidates}, () => { const plan = buildPlan(); return {plan, front: frontCount(plan)}; });
+  rough.sort((a, b) => b.front - a.front);
+  const list = rough.slice(0, 5).map(e => { finishPlan(e.plan); return {...e, score: scorePlan(e.plan)}; });
+  list.sort((a, b) => (b.front - a.front) || (a.score - b.score));
   return list.slice(0, 3).map(e => e.plan);
 }
 //--pure-end
@@ -433,16 +440,19 @@ const COMMENT_PROJECT_IDS = new Set([
   "doc", "commercial", "light", "wedding",
   "landscape", "bts", "events", "docfilm"
 ]);
-const PRIORITY_PROJECT_ORDER = [
-  "doc",                 // The Beauty of Golf
+const PRIORITY_PROJECT_ORDER = [ // order = who gets the most visible spots around the showreel
   "docfilm",             // Skin — Short Film
   "narrative",           // Vattenfall, Fjärrvärme
-  "brand",               // Skånetrafiken
-  "bts",                 // Demokrati Pågår
-  "picadeli",            // Picadeli
   "vimeo-905568898",     // Unibet
-  "vimeo-894024734",     // Airforestry (formerly Tele2)
-  "kolmarden"            // Kolmården Insta 1_1 (square priority)
+  "bts",                 // Demokrati Pågår
+  "brand",               // Skånetrafiken
+  "new01",               // Tele2
+  "vimeo-894024734",     // Airforestry
+  "picadeli",            // Picadeli
+  "new09",               // NICK’S
+  "new10",               // Happy Socks
+  "doc",                 // The Beauty of Golf
+  "kolmarden"            // Kolmården (square)
 ];
 const PRIORITY_PROJECT_IDS = new Set(PRIORITY_PROJECT_ORDER);
 // Spritfabriken is a secondary editorial pick: present prominently, but below
@@ -542,24 +552,26 @@ function collectWorldSlots(run) {
   return {slots, reelX};
 }
 
-// Step 1: the nine priority films take the best tiles around the showreel.
+// Share of a tile's width that is on screen when the showreel is centred.
+const onFirstScreen = (dx, w) => Math.max(0, Math.min(1, (window.innerWidth / (window.innerHeight / 100) / 2 - (dx - w / 2)) / w));
+
+// Step 1: the priority films take the most visible tiles around the showreel.
 // Returns how many of them ended up visible on the first screen.
 function placePriorityFilms(world) {
   const {slots, reelX} = world;
   slots.forEach(s => { s.pinned = false; s.project = null; s.heroLocked = false; });
   const viewHalf = (window.innerWidth / (window.innerHeight / 100)) / 2;
-  const frontRadius = Math.max(viewHalf - 10, PANEL / 2 + 22);
   const order = PRIORITY_PROJECT_ORDER.map(id => projects.find(p => p.id === id)).filter(Boolean);
   let front = 0, maxDist = 0, quality = 0;
   for (const [rankIndex, project] of order.entries()) {
     const candidates = slots.filter(s => !s.pinned && s.ratio === project.ratio);
     if (!candidates.length) return {front: -1, total: order.length, maxDist: Infinity, quality: Infinity, goodEnough: 0};
-    const score = s => { const dx = torusDx(s.x, reelX); return Math.min(s.area, 2400) / 900 - dx / 40 - (dx > frontRadius ? 3 : 0); };
+    const score = s => { const dx = torusDx(s.x, reelX); return onFirstScreen(dx, s.w) * 10 + Math.min(s.area, 2400) / 1500 - dx / 100; };
     candidates.sort((a, b) => score(b) - score(a));
     const slot = candidates[0];
     slot.pinned = true; slot.project = project;
     const dx = torusDx(slot.x, reelX);
-    if (dx <= frontRadius) front++;
+    if (onFirstScreen(dx, slot.w) >= .5) front++;
     maxDist = Math.max(maxDist, dx);
     quality += dx * (1 + (order.length - rankIndex) / order.length); // higher-ranked films count for more
   }
@@ -700,12 +712,49 @@ function applyAssignmentToRun(run, ids) {
   if (slots.length !== ids.length) throw new Error(`Run layout mismatch: ${slots.length} tiles, ${ids.length} assignments`);
   slots.forEach((node, i) => applyProjectToSlot(node, projects.find(p => p.id === ids[i]), i));
 }
+const TRAILER = {id:"do-the-game", title:"Do The Game — Trailer", ratio:"16-9", platform:"youtube", videoId:"x7tVu_YEEGw",
+  video:"https://youtu.be/x7tVu_YEEGw?si=7sZ1AXsbH4y1eMJM"};
+const trailerCard = `<button class="trailer-card" type="button" aria-label="Play the Do The Game trailer">
+  <img src="https://img.youtube.com/vi/${TRAILER.videoId}/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
+  <span class="trailer-play" aria-hidden="true"></span><span class="trailer-label" aria-hidden="true">WATCH TRAILER</span></button>`;
+
+// Muted preview on hover, full player with sound on click (title and card both open it).
+function bindTrailer() {
+  track.querySelectorAll(".trailer-card").forEach(card => {
+    const image = card.querySelector("img");
+    let timer = 0;
+    const fallback = () => { if (image.dataset.fell) { image.remove(); return; } image.dataset.fell = "1"; image.src = `https://img.youtube.com/vi/${TRAILER.videoId}/hqdefault.jpg`; };
+    image.addEventListener("error", fallback);
+    image.addEventListener("load", () => { if (image.naturalWidth <= 120) fallback(); });
+    const stop = () => { clearTimeout(timer); card.querySelector("iframe")?.remove(); };
+    card.addEventListener("mouseenter", () => {
+      if (!window.matchMedia("(hover: hover)").matches) return;
+      stop();
+      timer = window.setTimeout(() => {
+        const frame = document.createElement("iframe");
+        frame.src = projectEmbedUrl(TRAILER, "preview");
+        frame.allow = "autoplay; encrypted-media";
+        frame.tabIndex = -1;
+        frame.title = "Trailer preview";
+        card.append(frame);
+      }, 500);
+    });
+    card.addEventListener("mouseleave", stop);
+    card.addEventListener("click", () => { stop(); openProjectPlayer(card, TRAILER); });
+  });
+  track.querySelectorAll(".trailer-link").forEach(link => link.addEventListener("click", event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    openProjectPlayer(link, TRAILER);
+  }));
+}
+
   const configs = {
     about: {
       copy:`<span class="kicker">BEHIND THE CAMERA</span><h1>Lucas<br>Lindgren<span>.</span></h1><p class="info-lead">Cinematographer, filmmaker and editor based in Stockholm.</p><div class="info-body"><p>I work across documentaries, commercials, branded films and other visual projects — moving between cinematography, camera, lighting and editing.</p><p>I’m interested in people, atmosphere and images that serve a story. Available for selected projects in Sweden and internationally.</p></div>`
     },
     rightnow: {
-      copy:`<span class="kicker">A CURRENT CHAPTER</span><h2>Right<br>now<span>.</span></h2><div class="current-work"><span class="kicker">IN PRODUCTION</span><h3>DO THE GAME</h3><p>A documentary journey following the people behind the creation of Den of Wolves, and the personal cost of pursuing a dream.</p><span class="current-meta">DOCUMENTARY SERIES · STOCKHOLM</span></div>`
+      copy:`<div class="now-text"><span class="kicker">A CURRENT CHAPTER</span><h2>Right<br>now<span>.</span></h2><div class="current-work"><span class="kicker">IN PRODUCTION</span><h3><a class="trailer-link" href="${TRAILER.video}">DO THE GAME <span aria-hidden="true">↗</span></a></h3><p>A documentary journey following the people behind the creation of Den of Wolves, and the personal cost of pursuing a dream.</p><span class="current-meta">DOCUMENTARY SERIES · STOCKHOLM</span></div></div>${trailerCard}`
     },
     contact: {
       copy:`<span class="kicker">HAVE SOMETHING IN MIND?</span><h2>Let's make<br>something<span>.</span></h2><a class="contact-email" href="mailto:lucas@lindcine.com">lucas@lindcine.com <span>↗</span></a><span class="contact-location">STOCKHOLM, SWEDEN · AVAILABLE INTERNATIONALLY</span>`
@@ -720,7 +769,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v9";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v10";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
@@ -815,12 +864,11 @@ function activateInfoPanel(panel) {
   activeInfoPanel = panel;
   panel.classList.add("info-hover-active");
   panel.closest(".island")?.classList.add("info-hover-active");
-  document.body.classList.add("info-hover", "dim");
+  document.body.classList.add("info-hover");
 }
 function deactivateInfoPanel(panel) {
   if (activeInfoPanel !== panel) return;
   clearInfoPanelHover();
-  document.body.classList.remove("dim");
 }
 
 function stopActive() {
@@ -1144,7 +1192,7 @@ function activate(tileNode) {
   }
   noteTimer = window.setTimeout(() => showNote(tileNode), 650);
   clearTimeout(dimTimer);
-  dimTimer = window.setTimeout(() => document.body.classList.add("dim"), 800);
+  if (tileNode.classList.contains("reel-tile")) dimTimer = window.setTimeout(() => document.body.classList.add("dim"), 800);
 }
 
 function openReel(tileNode) {
@@ -1155,6 +1203,53 @@ function openReel(tileNode) {
     document.body.classList.add("has-active");
   }
   mountReel(tileNode, true);
+}
+
+/* ---- Lift on hover. The clips lying on top of the hovered one glide apart, it moves to the top of the pile,
+   and they glide back underneath. Leaving plays the same move in reverse. ---- */
+const LIFT_DELAY = 450, LIFT_TIME = 760; // ms
+const lifts = new WeakMap();
+let liftZ = 1500; // above every wall tile, below the showreel (2000)
+const raised = new Set(); // only one clip at a time may be on its way up or staying up
+
+// Which clips were originally on top of this one, and how far must each move to stop covering it?
+function coveringTiles(node) {
+  const box = n => { const x = n.offsetLeft + n.parentElement.offsetLeft, y = n.offsetTop; return {l: x, t: y, r: x + n.offsetWidth, b: y + n.offsetHeight}; };
+  const z = n => +n.style.getPropertyValue("--z");
+  const a = box(node), mine = z(node), found = [];
+  for (const other of track.querySelectorAll(".wall-tile")) {
+    if (other === node || z(other) < mine) continue;
+    const b = box(other), ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+    if (ox <= 0 || oy <= 0) continue;
+    const sx = b.l + b.r > a.l + a.r ? 1 : -1, sy = b.t + b.b > a.t + a.b ? 1 : -1;
+    // shortest way out, always away from the hovered clip
+    const outX = sx > 0 ? a.r - b.l : b.r - a.l, outY = sy > 0 ? a.b - b.t : b.b - a.t;
+    found.push({node: other, x: outX < outY ? sx * (outX + 8) : 0, y: outX < outY ? 0 : sy * (outY + 8)});
+  }
+  return found;
+}
+function setLift(node, up, done) {
+  if (up) { raised.forEach(other => { if (other !== node) setLift(other, false); }); raised.add(node); }
+  else raised.delete(node);
+  const s = lifts.get(node) || {up: false, want: false, busy: false, done: null};
+  lifts.set(node, s);
+  s.want = up; s.done = up ? done : null;
+  stepLift(node, s);
+}
+function stepLift(node, s) {
+  if (s.busy) return;
+  if (s.up === s.want) { if (s.up && s.done) { s.done(); s.done = null; } return; }
+  const up = s.want, swap = () => { node.style.zIndex = up ? String(++liftZ) : ""; node.classList.toggle("is-lifted", up); };
+  const covering = window.matchMedia("(prefers-reduced-motion: reduce)").matches || !node.animate ? [] : coveringTiles(node);
+  if (!covering.length) { swap(); s.up = up; stepLift(node, s); return; }
+  s.busy = true;
+  covering.forEach(c => {
+    const away = `${c.x}px ${c.y}px`, ease = "cubic-bezier(.45,0,.25,1)";
+    c.node.animate([{translate: "0px 0px", easing: ease}, {translate: away, offset: .44}, {translate: away, offset: .56, easing: ease}, {translate: "0px 0px"}],
+      {duration: LIFT_TIME, composite: "add"});
+  });
+  setTimeout(swap, LIFT_TIME / 2); // while nothing overlaps, so the change of order is invisible
+  setTimeout(() => { s.busy = false; s.up = up; stepLift(node, s); }, LIFT_TIME + 20);
 }
 
 function bindTiles() {
@@ -1209,19 +1304,23 @@ function bindTiles() {
     });
   });
   track.querySelectorAll(".tile").forEach(tileNode => {
+    const isReel = tileNode.classList.contains("reel-tile");
+    // wait, lift, then play. Passing the mouse across the wall does nothing.
+    const enter = delay => {
+      clearTimeout(hoverTimer);
+      hoverTimer = window.setTimeout(() => isReel ? activate(tileNode) : setLift(tileNode, true, () => activate(tileNode)), delay);
+    };
+    const leave = () => {
+      clearTimeout(hoverTimer);
+      if (activeTile === tileNode && !tileNode.classList.contains("is-full")) stopActive();
+      if (!isReel) setLift(tileNode, false);
+    };
     tileNode.addEventListener("mouseenter", () => {
-      if (!window.matchMedia("(hover: hover)").matches) return;
-      clearTimeout(hoverTimer);
-      hoverTimer = window.setTimeout(() => activate(tileNode), 180);
+      if (window.matchMedia("(hover: hover)").matches) enter(isReel ? 180 : LIFT_DELAY);
     });
-    tileNode.addEventListener("mouseleave", () => {
-      clearTimeout(hoverTimer);
-      if (activeTile === tileNode && !tileNode.classList.contains("is-full")) stopActive();
-    });
-    tileNode.addEventListener("focus", () => activate(tileNode));
-    tileNode.addEventListener("blur", () => {
-      if (activeTile === tileNode && !tileNode.classList.contains("is-full")) stopActive();
-    });
+    tileNode.addEventListener("mouseleave", leave);
+    tileNode.addEventListener("focus", () => { if (tileNode.matches(":focus-visible")) enter(0); });
+    tileNode.addEventListener("blur", leave);
     tileNode.addEventListener("click", event => {
       if (event.target.closest("a")) return;
       if (tileNode.classList.contains("reel-tile")) {
@@ -1435,7 +1534,7 @@ function decorateTiles() {
     if (!unnamed) node.insertAdjacentHTML("beforeend", `<span class="tile-title" aria-hidden="true">${esc(title)}</span>`);
   });
   // The two outer copies only exist for the endless loop: keep them out of the tab order.
-  track.querySelectorAll('.world-run:not([data-copy="1"]) :is(.tile, a)').forEach(n => n.tabIndex = -1);
+  track.querySelectorAll('.world-run:not([data-copy="1"]) :is(.tile, a, button)').forEach(n => n.tabIndex = -1);
 }
 // One opening moment: the wall lights up outwards from the showreel.
 function playIntro() {
@@ -1462,6 +1561,7 @@ render();
 decorateTiles();
 watchVisibility();
 bindTiles();
+bindTrailer();
 requestAnimationFrame(() => {
   measure();
   measureNav();
