@@ -1009,9 +1009,9 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 }
 
 /* V112 — zoom, shadow and the move to the front all share one duration and easing */
-.tile .tile-media .tile-poster,.tile .tile-media video.tile-poster{transition:transform 1.35s cubic-bezier(.55,0,.45,1),opacity .55s ease}
+.tile .tile-media .tile-poster,.tile .tile-media video.tile-poster{transition:transform .85s cubic-bezier(.45,0,.4,1),opacity .55s ease}
 .tile-preview-frame{transition:opacity .55s ease}
-.tile.wall-tile{transition:filter .5s ease,box-shadow 1.35s cubic-bezier(.55,0,.45,1)}
+.tile.wall-tile{transition:filter .5s ease,box-shadow .85s cubic-bezier(.45,0,.4,1)}
 .tile.wall-tile.is-rising{box-shadow:0 0 0 1.5px var(--bg),0 1.2svh 4svh rgba(0,0,0,.75)}
 /* off-screen clips are not laid out or painted */
 .tile.wall-tile{content-visibility:auto}

@@ -1201,7 +1201,7 @@ function openReel(tileNode) {
 
 /* ---- Lift on hover. The clips lying on top of the hovered one glide apart, it moves to the top of the pile,
    and they glide back underneath. Leaving plays the same move in reverse. ---- */
-const LIFT_DELAY = 450, LIFT_TIME = 1300; // ms: rest on a clip, then one continuous move
+const LIFT_DELAY = 400, LIFT_TIME = 850, LIFT_BACK = .62; // ms; going back takes LIFT_BACK of the time // ms: rest on a clip, then one continuous move
 let liftZ = 2500;                         // above every wall tile and above the showreel (2000)
 // Only ONE clip is ever raised or moving. A new one waits until the old one is back, so nothing can
 // stack two movements on each other and make edges jitter.
@@ -1244,13 +1244,13 @@ function reelHole(node) {
 }
 // One smooth swell: away, turn without stopping, and back.
 // Extra ease in and out: time itself is slowed at both ends (the middle, where the order changes, stays put).
-const SWELL = Array.from({length: 41}, (_, i) => { const t = i / 40, eased = .3 * t + .7 * t * t * (3 - 2 * t); return Math.sin(Math.PI * eased) ** 1.6; });
+const SWELL = Array.from({length: 41}, (_, i) => { const t = i / 40, eased = .5 * t + .5 * t * t * (3 - 2 * t); return Math.sin(Math.PI * eased) ** 1.6; });
 
 function runLift(node, up) {
   lift.busy = true;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || !node.animate;
   const covering = still ? [] : coveringTiles(node), hole = still ? null : reelHole(node);
-  const time = still ? 0 : (covering.length ? LIFT_TIME : LIFT_TIME * .65) * (up ? 1 : .8);
+  const time = still ? 0 : (covering.length ? LIFT_TIME : LIFT_TIME * .65) * (up ? 1 : LIFT_BACK);
   // The change of order happens while nothing overlaps: half way if clips must make room, otherwise at once/at the end.
   const swapAt = covering.length ? .5 : up ? 0 : 1;
   node.classList.toggle("is-rising", up);
