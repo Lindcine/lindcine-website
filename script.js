@@ -264,7 +264,8 @@ function pickRatio(ctx) {
    no holes, no clip can be buried, and edges never line up into long straight seams.
    A plan tile is [x, y, height, ratio, z]. All geometry in svh.
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
-const T = HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1700 : 2400, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
+const T = HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1450 : 1850, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
+document.documentElement.style.setProperty("--T", T + "svh"); // the CSS runs must be exactly one loop wide
 const DRIFT = 2.5, OVER = [.5, 2.4], HERO = 1.22, HERO_EVERY = 3;
 // How much of a clip can be seen (share of 60 sample points not covered by anything higher in the pile).
 function visibleShare(t, near) {
@@ -294,7 +295,7 @@ function restack(tiles) {
 }
 function buildPlan() {
   const between = (a, b) => a + rand() * (b - a);
-  const free = T - PANEL - 3 * ISL, wts = [0,1,2,3].map(() => .75 + rand() * .5), sum = wts.reduce((a, b) => a + b, 0);
+  const free = T - PANEL - 3 * ISL, wts = [0,1,2,3].map(() => .88 + rand() * .24), sum = wts.reduce((a, b) => a + b, 0);
   const reelX = free * wts[0] / sum, islands = [];
   let x = reelX + PANEL;
   ["about","rightnow","contact"].forEach((kind, i) => { x += free * wts[i + 1] / sum; islands.push({kind, x}); x += ISL; });
@@ -537,6 +538,7 @@ const torusDx = (a, b) => { const d = Math.abs(a - b) % T; return Math.min(d, T 
 
 // Tiles with more than this area (svh²) are the big "hero" tiles that come back now and then.
 const HERO_AREA = 2250;
+const WALL_SEARCH = 120000; // swaps tried when sorting films onto tiles
 function collectWorldSlots(run) {
   const runRect = run.getBoundingClientRect();
   const unit = (runRect.width || 1) / T; // pixels per svh
@@ -577,129 +579,91 @@ function placePriorityFilms(world) {
   return {front, total: order.length, maxDist, quality, goodEnough: Math.max(60, viewHalf * .78)};
 }
 
-// Step 2: give every other tile a film, then shuffle copies around the loop
-// until same-film (and closely related) tiles are as far apart as possible.
+// Step 2: give every other tile a film. Every film in a ratio is used once before any is used twice (the
+// remainder goes to the priority films first). Then films are swapped between tiles of the same ratio, which keeps
+// those counts, until nothing breaks the rules below.
 function distributeRemainingFilms(world) {
   const {slots} = world;
-  const N = slots.length;
   const rank = id => { const i = PRIORITY_PROJECT_ORDER.indexOf(id); return i >= 0 ? i : SECONDARY_PRIORITY_IDS.has(id) ? 100 : 1000; };
+  const pull = id => { const r = rank(id); return r < PRIORITY_PROJECT_ORDER.length ? (PRIORITY_PROJECT_ORDER.length - r) / PRIORITY_PROJECT_ORDER.length + .25 : r < 1000 ? .15 : 0; };
 
   for (const ratio of ratioKeys) {
     const ratioSlots = slots.filter(s => s.ratio === ratio);
     if (!ratioSlots.length) continue;
     const pool = projectPools[ratio];
     if (!pool.length) throw new Error(`No project supplied for tile ratio ${ratio}`);
-    // Every film in a ratio gets floor(slots/films) tiles. The remainder goes
-    // to the priority films first, so nothing is repeated more than necessary.
-    // The Beauty of Golf is a signature project: show it only once per run.
-    // Allocate the remaining slots among the other films of the same ratio.
     const pinned = ratioSlots.filter(s => s.pinned);
-    const pinnedDocCount = pinned.filter(s => s.project.id === "doc").length;
-    // The Beauty of Golf belongs only to the 2.35:1 pool. Do not try to add
-    // it to other aspect ratios, or an undefined project can abort rendering.
-    const docProject = pool.find(p => p.id === "doc");
-    const docNeedsCopy = Boolean(docProject && pinnedDocCount === 0);
-    // Fill exactly the unpinned slots. Pinned films are already placed.
+    const docProject = pool.find(p => p.id === "doc"); // The Beauty of Golf is shown once per run
+    const docNeedsCopy = Boolean(docProject && !pinned.some(s => s.project.id === "doc"));
+    const eligible = pool.filter(p => p.id !== "doc");
     const fillCount = ratioSlots.length - pinned.length - (docNeedsCopy ? 1 : 0);
-    const eligiblePool = pool.filter(p => p.id !== "doc");
-    const byPriority = eligiblePool.slice().sort((a, b) => rank(a.id) - rank(b.id) || rand() - .5);
-    const base = eligiblePool.length ? Math.floor(fillCount / eligiblePool.length) : 0;
-    const extra = eligiblePool.length ? fillCount % eligiblePool.length : 0;
+    // pinned films already hold one copy: count them so nobody gets more than the others
+    const held = new Map(); pinned.forEach(s => held.set(s.project.id, (held.get(s.project.id) || 0) + 1));
+    const byPriority = eligible.slice().sort((a, b) => rank(a.id) - rank(b.id) || rand() - .5);
     const copies = [];
-    byPriority.forEach((p, i) => { for (let k = 0; k < base + (i < extra ? 1 : 0); k++) copies.push(p); });
+    for (let round = 0; copies.length < fillCount && round < 50; round++)
+      for (const p of byPriority) { if (copies.length >= fillCount) break; if ((held.get(p.id) || 0) > round) continue; copies.push(p); }
     if (docNeedsCopy) copies.push(docProject);
-    // The big hero tiles are reserved for the priority films, shared out as evenly as possible.
-    const heroUse = new Map();
-    ratioSlots.filter(s => s.pinned && s.hero).forEach(s => heroUse.set(s.project.id, (heroUse.get(s.project.id) || 0) + 1));
-    for (const slot of ratioSlots.filter(s => !s.pinned && s.hero)) {
-      const options = copies.filter(p => PRIORITY_PROJECT_IDS.has(p.id));
-      if (!options.length) break;
-      options.sort((a, b) => (heroUse.get(a.id) || 0) - (heroUse.get(b.id) || 0) || rank(a.id) - rank(b.id));
-      const pick = options[0];
-      copies.splice(copies.indexOf(pick), 1);
-      slot.project = pick; slot.heroLocked = true;
-      heroUse.set(pick.id, (heroUse.get(pick.id) || 0) + 1);
-    }
     for (let i = copies.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [copies[i], copies[j]] = [copies[j], copies[i]]; }
-    const remainingSlots = ratioSlots.filter(s => !s.pinned && !s.heroLocked);
-    if (copies.length !== remainingSlots.length || copies.some(p => !p)) {
-      throw new Error(`Tile assignment mismatch for ${ratio}: ${copies.length} projects for ${remainingSlots.length} slots`);
-    }
-    remainingSlots.forEach(s => { s.project = copies.pop(); });
+    const open = ratioSlots.filter(s => !s.pinned);
+    if (copies.length !== open.length) throw new Error(`Tile assignment mismatch for ${ratio}: ${copies.length} films for ${open.length} tiles`);
+    open.forEach(s => { s.project = copies.pop(); });
   }
 
-  // Distances around the loop (a little weight on vertical offset).
-  const D = slots.map(a => Float32Array.from(slots, b => torusDx(a.x, b.x) + Math.abs(a.y - b.y) * .15));
-  const groupSlots = new Map();
-  const addTo = (g, i) => { if (!groupSlots.has(g)) groupSlots.set(g, new Set()); groupSlots.get(g).add(i); };
-  slots.forEach((s, i) => addTo(groupOf(s.project.id), i));
-  const target = new Map();
-  groupSlots.forEach((set, g) => target.set(g, .92 * T / set.size)); // ideal spacing: evenly spread around the loop
-  const NEAR = Math.max(250, (window.innerWidth / (window.innerHeight / 100)) * 1.15);
-  const weight = (a, b) => a === b ? 1 : groupOf(a) === groupOf(b) ? .55 : 0;
-  const cost = (i, project) => {
-    const g = groupOf(project.id), dt = target.get(g); let c = 0;
-    for (const j of groupSlots.get(g)) {
-      if (j === i) continue;
-      const w = weight(project.id, slots[j].project.id);
-      if (w) {
-        const d = D[i][j];
-        if (d < dt) { const k = 1 - d / dt; c += w * k * k; }
-        if (d < NEAR) { const k = 1 - d / NEAR; c += w * 2.5 * k * k; } // never within one screen of each other
-      }
-    }
-    return c;
+  // Rules, strongest first: never the same film twice on one screen; the same company (logo) as rarely as
+  // possible on one screen; big tiles for priority films. Plain numbers and typed arrays keep this fast.
+  const viewWidth = window.innerWidth / (window.innerHeight / 100);
+  const SAME_FILM = Math.max(260, viewWidth + 20), SAME_LOGO = Math.max(200, viewWidth * 1.05), REACH = Math.max(SAME_FILM, SAME_LOGO);
+  const filmNo = new Map(projects.map((p, i) => [p.id, i])), groupNo = new Map();
+  const group = projects.map(p => { const g = groupOf(p.id); if (!groupNo.has(g)) groupNo.set(g, groupNo.size); return groupNo.get(g); });
+  const pulls = projects.map(p => pull(p.id));
+  const cur = Int32Array.from(slots, s => filmNo.get(s.project.id));
+  const nearIdx = [], nearGap = [];
+  slots.forEach((a, i) => {
+    const idx = [], gap = [];
+    slots.forEach((b, j) => { const g = torusDx(a.x, b.x) - (a.w + b.w) / 2; if (i !== j && g < REACH) { idx.push(j); gap.push(g); } });
+    nearIdx.push(Int32Array.from(idx)); nearGap.push(Float32Array.from(gap));
+  });
+  const big = slots.map(s => 70 * Math.max(0, Math.min(1.3, (s.area - 1700) / 900)));
+  const P = (f, g, gap) => {
+    if (f === g) return gap < SAME_FILM ? 10000 + (SAME_FILM - gap) * 5 : 0;
+    if (group[f] === group[g] && gap < SAME_LOGO) { const k = 1 - gap / SAME_LOGO; return 350 * k * Math.sqrt(k); }
+    return 0;
   };
-  const movable = slots.filter(s => !s.pinned);
-  // Swaps only happen inside a class, so hero tiles keep priority films and ratios never mix.
-  const classKey = s => `${s.ratio}|${s.heroLocked ? "H" : "N"}`;
-  const byClass = new Map();
-  movable.forEach(s => { const k = classKey(s); if (!byClass.has(k)) byClass.set(k, []); byClass.get(k).push(s); });
-  const iterations = 60000;
-  for (let it = 0; it < iterations; it++) {
-    const temp = .25 * Math.pow(.004 / .25, it / iterations);
-    const a = movable[Math.floor(rand() * movable.length)];
-    const group = byClass.get(classKey(a));
-    if (group.length < 2) continue;
-    const b = group[Math.floor(rand() * group.length)];
-    if (a === b || a.project.id === b.project.id) continue;
-    const before = cost(a.i, a.project) + cost(b.i, b.project);
-    const pa = a.project, pb = b.project;
-    groupSlots.get(groupOf(pa.id)).delete(a.i); groupSlots.get(groupOf(pb.id)).delete(b.i);
-    a.project = pb; b.project = pa;
-    addTo(groupOf(pb.id), a.i); addTo(groupOf(pa.id), b.i);
-    const after = cost(a.i, a.project) + cost(b.i, b.project);
-    if (after > before && rand() >= Math.exp((before - after) / temp)) {
-      groupSlots.get(groupOf(pb.id)).delete(a.i); groupSlots.get(groupOf(pa.id)).delete(b.i);
-      a.project = pa; b.project = pb;
-      addTo(groupOf(pa.id), a.i); addTo(groupOf(pb.id), b.i);
-    }
+  // change in cost if tiles a and b swapped films (the pair a-b itself does not change)
+  const delta = (a, b) => {
+    const fa = cur[a], fb = cur[b];
+    let d = (big[a] - big[b]) * (pulls[fa] - pulls[fb]); // priority films on the bigger tile
+    for (let k = 0; k < nearIdx[a].length; k++) { const j = nearIdx[a][k]; if (j !== b) d += P(fb, cur[j], nearGap[a][k]) - P(fa, cur[j], nearGap[a][k]); }
+    for (let k = 0; k < nearIdx[b].length; k++) { const j = nearIdx[b][k]; if (j !== a) d += P(fa, cur[j], nearGap[b][k]) - P(fb, cur[j], nearGap[b][k]); }
+    return d;
+  };
+  const movable = slots.filter(s => !s.pinned).map(s => s.i), byRatio = new Map();
+  movable.forEach(i => { const r = slots[i].ratio; if (!byRatio.has(r)) byRatio.set(r, []); byRatio.get(r).push(i); });
+  const swap = (a, b) => { const t = cur[a]; cur[a] = cur[b]; cur[b] = t; };
+  for (let it = 0; it < WALL_SEARCH; it++) {
+    const a = movable[Math.floor(rand() * movable.length)], pool = byRatio.get(slots[a].ratio), b = pool[Math.floor(rand() * pool.length)];
+    if (a === b || cur[a] === cur[b]) continue;
+    const d = delta(a, b), temp = 40 * Math.pow(.01, it / WALL_SEARCH);
+    if (d <= 0 || rand() < Math.exp(-d / temp)) swap(a, b);
   }
-}
-
-// Hard rule: the same clip is never visible twice on one screen. "One screen" is the space between two
-// tiles, set generously (at least 260 svh, wider than a 21:9 window) so resizing does not break it.
-function enforceUniqueOnScreen({slots}) {
-  const view = Math.max(260, window.innerWidth / (window.innerHeight / 100) + 20);
-  const near = slots.map(a => slots.filter(b => a !== b && a.ratio === b.ratio && torusDx(a.x, b.x) - (a.w + b.w) / 2 < view));
-  const copies = new Map();
-  slots.forEach(s => copies.set(s.project.id, (copies.get(s.project.id) || 0) + 1));
-  const clashes = (slot, id) => near[slot.i].filter(o => o.project.id === id).length;
-  for (let pass = 0; pass < 40; pass++) {
-    let changed = false;
-    for (const slot of slots) {
-      if (slot.pinned || !clashes(slot, slot.project.id)) continue;
-      // Fewest clashes first, then keep priority films on big tiles, then the least used film.
-      const score = p => clashes(slot, p.id) * 1000 + (slot.hero && !PRIORITY_PROJECT_IDS.has(p.id) ? 100 : 0) + (copies.get(p.id) || 0) + rand() * .5;
-      const options = projectPools[slot.ratio].filter(p => p.id !== "doc" && p.id !== slot.project.id);
-      if (!options.length) continue;
-      const pick = options.map(p => [score(p), p]).sort((a, b) => a[0] - b[0])[0][1];
-      copies.set(slot.project.id, copies.get(slot.project.id) - 1);
-      copies.set(pick.id, (copies.get(pick.id) || 0) + 1);
-      slot.project = pick; changed = true;
-    }
-    if (!changed) break;
+  // Any same-film pair still on one screen? Move the film to whichever tile suits it best, even through a worse
+  // step, with a short memory so it cannot go round in circles.
+  const clashing = a => { for (let k = 0; k < nearIdx[a].length; k++) if (cur[nearIdx[a][k]] === cur[a] && nearGap[a][k] < SAME_FILM) return true; return false; };
+  for (let round = 0; round < 400; round++) {
+    const bad = movable.filter(clashing);
+    if (!bad.length) break;
+    const a = bad[Math.floor(rand() * bad.length)], pool = byRatio.get(slots[a].ratio);
+    let best = -1, bestD = Infinity;
+    for (const b of pool) { if (b === a || cur[b] === cur[a]) continue; const d = delta(a, b) + rand() * 30; if (d < bestD) { bestD = d; best = b; } }
+    if (best >= 0) swap(a, best);
   }
+  for (let pass = 0; pass < 6; pass++) { // take every swap that still helps
+    let better = false;
+    for (const a of movable) for (const b of byRatio.get(slots[a].ratio)) if (a < b && cur[a] !== cur[b] && delta(a, b) < -1e-6) { swap(a, b); better = true; }
+    if (!better) break;
+  }
+  slots.forEach((s, i) => { s.project = projects[cur[i]]; });
 }
 
 function commitWorldAssignment(world) {
@@ -764,7 +728,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v10";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v11";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
@@ -827,7 +791,6 @@ function render() {
     placePriorityFilms(world);
   }
   distributeRemainingFilms(world);
-  enforceUniqueOnScreen(world);
   const ids = commitWorldAssignment(world);
   // Identical copies before and after: the endless-scroll jump is invisible.
   track.insertAdjacentHTML("afterbegin", renderRun(0));
