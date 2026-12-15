@@ -1,0 +1,12 @@
+LINDCINE V115
+
+- Prioritet kring showreel: Skin, Vattenfall Fjärrvärme, Unibet, Demokrati Pågår, Skånetrafiken, Tele2, Airforestry, Picadeli, NICK'S, Happy Socks, The Beauty of Golf, Kolmården. Ändra ordningen i PRIORITY_PROJECT_ORDER i script.js.
+- Hover: 0,45 s väntan, sedan en sammanhängande rörelse. Bara ett klipp i rörelse åt gången. Klipp under showreel växer fram över kanten; showreel står helt still. LIFT_DELAY och LIFT_TIME i script.js.
+- Ingen nedtoning på vanliga klipp (finns kvar för showreel, About, Right now och Contact).
+- Do The Game: trailerkort i Right now (tyst förhandsvisning vid hover, spelare vid klick). Titeln är också klickbar.
+- Snabbare layoutsökning, nedtoning bara av det som syns, klipp utanför skärmen ritas inte.
+- Samma klipp syns aldrig två gånger på en skärm (från V110).
+- Layoutcache v10, ?v=115. Ny slumpad vägg: ?newmosaic=1.
+- Mjukare easy ease: LIFT_TIME 1300 ms, extra långsam start och stopp.
+- Mobil/surfplatta: första tryck lyfter klippet fram och förhandsvisar, andra trycket öppnar (TOUCH_TWO_TAPS i script.js). Kortare slinga och lättare skuggor på telefoner, ingen onödig omräkning när adressfältet glider, liggande telefon har egen textstorlek, större knappar.
+- Ren spelare: ingen titel, ingen länk till YouTube/Vimeo. Inga externa länkar eller käll-adresser kvar i sidans HTML.

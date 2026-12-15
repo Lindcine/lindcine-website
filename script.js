@@ -67,8 +67,6 @@ const noteKicker = noteBox.querySelector("span");
 const noteText = noteBox.querySelector("p");
 const projectModal = document.querySelector("#projectModal");
 const projectModalFrame = document.querySelector("#projectModalFrame");
-const projectModalTitle = document.querySelector("#projectModalTitle");
-const projectModalLink = document.querySelector("#projectModalLink");
 let lastFocusedTile = null;
 
 let cycleWidth = 0;
@@ -183,7 +181,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
                                                       ? `<img class="brand-logo-overlay brand-logo-envigas" src="envigas-logo-transparent.webp" alt="Envigas" loading="lazy" decoding="async">`
                                                       : "";
   const platformData = project.platform
-    ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}" data-video-url="${esc(project.video)}"`
+    ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}"`
     : "";
   const note = project.note && COMMENT_PROJECT_IDS.has(project.id)
     ? `data-note="${esc(project.note)}" data-note-type="${esc(project.noteType || "A NOTE")}"`
@@ -200,6 +198,7 @@ function reelTile() {
   </article>`;
 }
 
+const HANDHELD = !!window.matchMedia?.("(hover: none) and (pointer: coarse)").matches;
 const TILE_RATIOS = {"16-9":16/9, "2-35":2.35, "1":1, "4-3":4/3};
 
 // V64 — keep the generated mosaic stable between page loads.
@@ -265,7 +264,7 @@ function pickRatio(ctx) {
    no holes, no clip can be buried, and edges never line up into long straight seams.
    A plan tile is [x, y, height, ratio, z]. All geometry in svh.
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
-const T = 2400, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
+const T = HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1700 : 2400, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
 const DRIFT = 2.5, OVER = [.5, 2.4], HERO = 1.22, HERO_EVERY = 3;
 // How much of a clip can be seen (share of 60 sample points not covered by anything higher in the pile).
 function visibleShare(t, near) {
@@ -502,7 +501,7 @@ function applyProjectToSlot(slot, project, sequence) {
   const template = document.createElement("template");
   template.innerHTML = markup.trim();
   const fresh = template.content.firstElementChild;
-  const attrs = ["data-id","data-ratio","data-sequence","data-cycle","data-platform","data-video-id","data-video-url","data-note","data-note-type","aria-label","tabindex","role"];
+  const attrs = ["data-id","data-ratio","data-sequence","data-cycle","data-platform","data-video-id","data-note","data-note-type","aria-label","tabindex","role"];
   for (const attr of attrs) {
     slot.removeAttribute(attr);
     if (fresh.hasAttribute(attr)) slot.setAttribute(attr, fresh.getAttribute(attr));
@@ -713,7 +712,7 @@ function applyAssignmentToRun(run, ids) {
   slots.forEach((node, i) => applyProjectToSlot(node, projects.find(p => p.id === ids[i]), i));
 }
 const TRAILER = {id:"do-the-game", title:"Do The Game — Trailer", ratio:"16-9", platform:"youtube", videoId:"x7tVu_YEEGw",
-  video:"https://youtu.be/x7tVu_YEEGw?si=7sZ1AXsbH4y1eMJM"};
+  video:"https://youtu.be/x7tVu_YEEGw"};
 const trailerCard = `<button class="trailer-card" type="button" aria-label="Play the Do The Game trailer">
   <img src="https://img.youtube.com/vi/${TRAILER.videoId}/maxresdefault.jpg" alt="" loading="lazy" decoding="async">
   <span class="trailer-play" aria-hidden="true"></span><span class="trailer-label" aria-hidden="true">WATCH TRAILER</span></button>`;
@@ -742,11 +741,7 @@ function bindTrailer() {
     card.addEventListener("mouseleave", stop);
     card.addEventListener("click", () => { stop(); openProjectPlayer(card, TRAILER); });
   });
-  track.querySelectorAll(".trailer-link").forEach(link => link.addEventListener("click", event => {
-    if (event.metaKey || event.ctrlKey || event.shiftKey) return;
-    event.preventDefault();
-    openProjectPlayer(link, TRAILER);
-  }));
+  track.querySelectorAll(".trailer-link").forEach(link => link.addEventListener("click", () => openProjectPlayer(link, TRAILER)));
 }
 
   const configs = {
@@ -754,7 +749,7 @@ function bindTrailer() {
       copy:`<span class="kicker">BEHIND THE CAMERA</span><h1>Lucas<br>Lindgren<span>.</span></h1><p class="info-lead">Cinematographer, filmmaker and editor based in Stockholm.</p><div class="info-body"><p>I work across documentaries, commercials, branded films and other visual projects — moving between cinematography, camera, lighting and editing.</p><p>I’m interested in people, atmosphere and images that serve a story. Available for selected projects in Sweden and internationally.</p></div>`
     },
     rightnow: {
-      copy:`<div class="now-text"><span class="kicker">A CURRENT CHAPTER</span><h2>Right<br>now<span>.</span></h2><div class="current-work"><span class="kicker">IN PRODUCTION</span><h3><a class="trailer-link" href="${TRAILER.video}">DO THE GAME <span aria-hidden="true">↗</span></a></h3><p>A documentary journey following the people behind the creation of Den of Wolves, and the personal cost of pursuing a dream.</p><span class="current-meta">DOCUMENTARY SERIES · STOCKHOLM</span></div></div>${trailerCard}`
+      copy:`<div class="now-text"><span class="kicker">A CURRENT CHAPTER</span><h2>Right<br>now<span>.</span></h2><div class="current-work"><span class="kicker">IN PRODUCTION</span><h3><button class="trailer-link" type="button">DO THE GAME <span aria-hidden="true">↗</span></button></h3><p>A documentary journey following the people behind the creation of Den of Wolves, and the personal cost of pursuing a dream.</p><span class="current-meta">DOCUMENTARY SERIES · STOCKHOLM</span></div></div>${trailerCard}`
     },
     contact: {
       copy:`<span class="kicker">HAVE SOMETHING IN MIND?</span><h2>Let's make<br>something<span>.</span></h2><a class="contact-email" href="mailto:lucas@lindcine.com">lucas@lindcine.com <span>↗</span></a><span class="contact-location">STOCKHOLM, SWEDEN · AVAILABLE INTERNATIONALLY</span>`
@@ -1108,9 +1103,6 @@ function openProjectPlayer(tileNode, project) {
   projectModalFrame.classList.toggle("local-mode", localMode);
   projectModal.querySelector(".project-modal-dialog").classList.toggle("mediaflow-mode", mediaflowMode);
   projectModalFrame.classList.toggle("mediaflow-mode", mediaflowMode);
-  projectModalTitle.textContent = "";
-  projectModalLink.href = project.video;
-  projectModalLink.textContent = localMode ? "OPEN VIDEO ↗" : mediaflowMode ? "OPEN VIDEO STREAM ↗" : `OPEN ON ${project.platform.toUpperCase()} ↗`;
   projectModalFrame.replaceChildren();
 
   if (localMode) {
@@ -1209,7 +1201,7 @@ function openReel(tileNode) {
 
 /* ---- Lift on hover. The clips lying on top of the hovered one glide apart, it moves to the top of the pile,
    and they glide back underneath. Leaving plays the same move in reverse. ---- */
-const LIFT_DELAY = 450, LIFT_TIME = 900; // ms: rest on a clip, then one continuous move
+const LIFT_DELAY = 450, LIFT_TIME = 1300; // ms: rest on a clip, then one continuous move
 let liftZ = 2500;                         // above every wall tile and above the showreel (2000)
 // Only ONE clip is ever raised or moving. A new one waits until the old one is back, so nothing can
 // stack two movements on each other and make edges jitter.
@@ -1251,7 +1243,8 @@ function reelHole(node) {
   return null;
 }
 // One smooth swell: away, turn without stopping, and back.
-const SWELL = Array.from({length: 25}, (_, i) => Math.sin(Math.PI * i / 24) ** 1.6);
+// Extra ease in and out: time itself is slowed at both ends (the middle, where the order changes, stays put).
+const SWELL = Array.from({length: 41}, (_, i) => { const t = i / 40, eased = .3 * t + .7 * t * t * (3 - 2 * t); return Math.sin(Math.PI * eased) ** 1.6; });
 
 function runLift(node, up) {
   lift.busy = true;
@@ -1269,7 +1262,7 @@ function runLift(node, up) {
       if (hole) node.style.clipPath = hole(0);
       node.style.zIndex = String(++liftZ);
       if (hole) grow = node.animate([{clipPath: hole(0)}, {clipPath: hole(1)}],
-        {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.4,0,.4,1)", fill: "forwards"});
+        {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.6,0,.4,1)", fill: "forwards"});
     } else {
       grow?.cancel(); node.liftGrow?.cancel();
       node.style.zIndex = ""; node.style.clipPath = "";
@@ -1278,7 +1271,7 @@ function runLift(node, up) {
   if (!up && hole) { // draw back behind the showreel before the order changes
     node.liftGrow?.cancel();
     node.liftGrow = node.animate([{clipPath: hole(1)}, {clipPath: hole(0)}],
-      {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.6,0,.6,1)", fill: "forwards"});
+      {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.6,0,.4,1)", fill: "forwards"});
   }
   const start = performance.now();
   const tick = now => {
@@ -1301,9 +1294,10 @@ function pumpLift() {
 
 /* Hover is decided by the pointer's own movement. Clips gliding under a resting pointer therefore never
    start or stop anything, which is what made edges dance. */
-let hovered = null;
+let hovered = null, lastPointerType = "mouse";
+const TOUCH_TWO_TAPS = true; // false: one tap opens the video directly on phones and tablets
 const pointer = {x: -1, y: -1};
-function setHovered(node) {
+function setHovered(node, delay) {
   if (node === hovered) return;
   clearTimeout(hoverTimer);
   const old = hovered;
@@ -1318,7 +1312,7 @@ function setHovered(node) {
   hoverTimer = window.setTimeout(() => {
     if (isReel) { node.classList.add("is-rising"); activate(node); return; }
     lift.want = node; lift.ready = () => activate(node); pumpLift();
-  }, isReel ? 180 : LIFT_DELAY);
+  }, delay ?? (isReel ? 180 : LIFT_DELAY));
 }
 const holdsPointer = node => { const r = node.getBoundingClientRect(); return pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom; };
 function bindHover() {
@@ -1329,7 +1323,10 @@ function bindHover() {
     if (hovered && hovered === lift.want && holdsPointer(hovered)) return;
     setHovered(event.target.closest?.(".tile") || null);
   });
-  viewport.addEventListener("pointerleave", () => setHovered(null));
+  viewport.addEventListener("pointerleave", event => { if (event.pointerType !== "touch") setHovered(null); });
+  // remember how the last press was made, and where
+  viewport.addEventListener("pointerdown", event => { lastPointerType = event.pointerType; pointer.x = event.clientX; pointer.y = event.clientY; });
+  viewport.addEventListener("click", event => { if (lastPointerType === "touch" && !event.target.closest(".tile")) setHovered(null); });
   viewport.addEventListener("scroll", () => { if (hovered && !holdsPointer(hovered)) setHovered(null); }, {passive: true});
   track.addEventListener("focusin", event => { const tile = event.target.closest(".tile"); if (tile?.matches(":focus-visible")) setHovered(tile); });
   track.addEventListener("focusout", event => { if (event.target.closest(".tile") === hovered) setHovered(null); });
@@ -1374,7 +1371,6 @@ function bindTiles() {
     node.addEventListener("click", closeProjectPlayer);
   });
   projectModal.querySelector(".project-modal-close").addEventListener("click", closeProjectPlayer);
-  projectModalLink.addEventListener("click", event => event.stopPropagation());
   document.addEventListener("keydown", event => {
     if (event.key === "Escape") closeProjectPlayer();
   });
@@ -1389,6 +1385,10 @@ function bindTiles() {
   track.querySelectorAll(".tile").forEach(tileNode => {
     tileNode.addEventListener("click", event => {
       if (event.target.closest("a")) return;
+      if (TOUCH_TWO_TAPS && lastPointerType === "touch" && event.detail && hovered !== tileNode && !tileNode.classList.contains("reel-tile")) {
+        setHovered(tileNode, 0);
+        return;
+      }
       if (tileNode.classList.contains("reel-tile")) {
         openReel(tileNode);
       } else {
@@ -1636,8 +1636,10 @@ requestAnimationFrame(() => {
   playIntro();
 });
 if (document.fonts?.ready) document.fonts.ready.then(() => { measureNav(); updateNavState(); });
-let resizeTimer = 0;
+let resizeTimer = 0, sizeSeen = [window.innerWidth, window.innerHeight];
 window.addEventListener("resize", () => {
+  if (HANDHELD && window.innerWidth === sizeSeen[0] && Math.abs(window.innerHeight - sizeSeen[1]) < 160) return;
+  sizeSeen = [window.innerWidth, window.innerHeight];
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { measure(true); measureNav(); updateNavState(); }, 120);
 });

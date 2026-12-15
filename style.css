@@ -167,14 +167,10 @@ body.dim .island{filter:brightness(.3);transition:filter 1.8s ease}
 .project-modal-dialog.instagram-mode{width:min(92vw,440px);max-height:92svh}
 .project-modal-frame.instagram-mode{width:min(92vw,440px,44svh);height:auto;aspect-ratio:9/16;max-height:78svh;margin:0 auto}
 .project-modal-frame.instagram-mode .project-player-frame{background:#08090a}
-.project-modal-dialog.instagram-mode .project-modal-caption{width:min(92vw,440px,44svh);margin:0 auto}
 
 .instagram-player-frame{background:#0b0c0e}
 .project-modal-close{position:absolute;z-index:5;top:-42px;right:0;width:34px;height:34px;border:1px solid rgba(255,255,255,.32);border-radius:50%;background:rgba(8,9,10,.72);font:24px/1 var(--sans);font-weight:300;color:var(--fg);cursor:pointer;display:grid;place-items:center;transition:background .2s,border-color .2s,transform .2s}
 .project-modal-close:hover{background:rgba(183,161,126,.22);border-color:var(--accent);transform:rotate(90deg)}
-.project-modal-caption{display:flex;align-items:center;justify-content:space-between;gap:16px;color:rgba(235,233,226,.8);font:9px var(--mono);letter-spacing:.13em;text-transform:uppercase}
-.project-modal-caption a{color:var(--accent);white-space:nowrap;transition:opacity .2s}
-.project-modal-caption a:hover{opacity:.68}
 body.player-open{overflow:hidden}
 @keyframes projectBackdropIn{to{opacity:1}}
 @keyframes projectDialogIn{to{opacity:1;transform:translateY(0) scale(1)}}
@@ -182,8 +178,7 @@ body.player-open{overflow:hidden}
   .project-modal{padding:7vh 4vw}
   .project-modal-dialog{width:92vw;gap:10px}
   .project-modal-close{top:-40px}
-  .project-modal-caption{font-size:8px;letter-spacing:.08em}
-}
+  }
 @media(prefers-reduced-motion:reduce){
   .tile-preview-frame,.tile-poster,.project-modal-backdrop,.project-modal-dialog,.project-modal-close{transition:none;animation:none}
   .project-modal-backdrop,.project-modal-dialog{opacity:1;transform:none}
@@ -1014,9 +1009,9 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 }
 
 /* V112 — zoom, shadow and the move to the front all share one duration and easing */
-.tile .tile-media .tile-poster,.tile .tile-media video.tile-poster{transition:transform .95s cubic-bezier(.33,.08,.5,1),opacity .55s ease}
+.tile .tile-media .tile-poster,.tile .tile-media video.tile-poster{transition:transform 1.35s cubic-bezier(.55,0,.45,1),opacity .55s ease}
 .tile-preview-frame{transition:opacity .55s ease}
-.tile.wall-tile{transition:filter .5s ease,box-shadow .95s cubic-bezier(.33,.08,.5,1)}
+.tile.wall-tile{transition:filter .5s ease,box-shadow 1.35s cubic-bezier(.55,0,.45,1)}
 .tile.wall-tile.is-rising{box-shadow:0 0 0 1.5px var(--bg),0 1.2svh 4svh rgba(0,0,0,.75)}
 /* off-screen clips are not laid out or painted */
 .tile.wall-tile{content-visibility:auto}
@@ -1039,3 +1034,26 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
   .now-text{flex:none}
   .island > .info-copy .trailer-card{flex:none;width:min(100%,27svh)}
 }
+
+/* V114 — phones and tablets */
+@media (hover:none) and (pointer:coarse){
+  .tile.wall-tile{box-shadow:0 0 0 1px var(--bg),0 .3svh .9svh rgba(0,0,0,.55);-webkit-tap-highlight-color:transparent}
+  .main-nav,.hover-note{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .main-nav button{min-height:40px}
+  .world-viewport{overscroll-behavior:none}
+  .hover-note{pointer-events:none;bottom:max(12px,env(safe-area-inset-bottom))}
+}
+/* phone on its side: the text has to fit a very low screen */
+@media (orientation:landscape) and (max-height:500px){
+  .island > .info-copy{gap:4px!important}
+  .island > .info-copy .kicker,.island > .info-copy .current-meta{display:none}
+  .island > .info-copy h1,.island > .info-copy h2{font-size:22px!important;line-height:1!important;margin:0!important}
+  .island > .info-copy h3{font-size:14px;margin:0!important}
+  .island > .info-copy p,.island > .info-copy .info-lead{font-size:9.5px!important;line-height:1.3!important;margin:0!important}
+  .now-text{gap:4px}
+  .project-modal-dialog{width:min(92vw,140vh)!important}
+}
+
+/* clean player: no caption, no link out; the title word is a plain button */
+button.trailer-link{all:unset;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
+button.trailer-link:hover,button.trailer-link:focus-visible{color:var(--accent)}
