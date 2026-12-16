@@ -1171,9 +1171,11 @@ let liftZ = 2500;                         // above every wall tile and above the
 const lift = {up: null, want: null, ready: null, busy: false};
 
 const worldBox = n => { const x = n.offsetLeft + n.parentElement.offsetLeft, y = n.offsetTop; return {l: x, t: y, r: x + n.offsetWidth, b: y + n.offsetHeight}; };
-// Which clips lie on top of this one, and how far must each move to stop covering it?
-function coveringTiles(node) {
-  const z = n => +n.style.getPropertyValue("--z"), a = worldBox(node), mine = z(node), found = [];
+// Which clips lie on top of this one, and how far must each move to stop covering it? "shift" is how far the
+// clip itself has moved away meanwhile (see reelShift), so they clear it where it will be.
+function coveringTiles(node, shift) {
+  const z = n => +n.style.getPropertyValue("--z"), o = worldBox(node), mine = z(node), found = [];
+  const a = {l: o.l + (shift?.x || 0), r: o.r + (shift?.x || 0), t: o.t + (shift?.y || 0), b: o.b + (shift?.y || 0)};
   for (const other of track.querySelectorAll(".wall-tile")) {
     if (other === node || z(other) < mine) continue;
     const b = worldBox(other), ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
@@ -1184,24 +1186,16 @@ function coveringTiles(node) {
   }
   return found;
 }
-// The showreel never moves. Instead the raised clip starts with a hole exactly where the showreel covers it
-// (so changing the stacking order shows nothing) and then grows smoothly over the showreel's edge.
-function reelHole(node) {
-  const a = worldBox(node), w = a.r - a.l, h = a.b - a.t, M = 90; // M: room for the shadow
+// The showreel never moves, and a clip must not slide through it. A clip that is partly under the showreel
+// therefore steps out to the side first, takes its place on top while clear of it, and steps back in front.
+function reelShift(node) {
+  const a = worldBox(node);
   for (const reel of track.querySelectorAll(".reel-tile")) {
-    const b = worldBox(reel);
-    const x0 = Math.max(0, b.l - a.l), x1 = Math.min(w, b.r - a.l), y0 = Math.max(0, b.t - a.t), y1 = Math.min(h, b.b - a.t);
-    if (x1 <= x0 || y1 <= y0) continue;
-    const left = x0 < .5, right = x1 > w - .5, top = y0 < .5, bottom = y1 > h - .5;
-    return grown => { // 0 = hidden behind the showreel, 1 = fully in front
-      let L = left ? -M : x0, R = right ? w + M : x1, T = top ? -M : y0, B = bottom ? h + M : y1;
-      if (right && !left) { L = x0 + (w - x0) * grown; R = w + M * (1 - grown); }
-      if (left && !right) { R = x1 * (1 - grown); L = -M * (1 - grown); }
-      if (bottom && !top) { T = y0 + (h - y0) * grown; B = h + M * (1 - grown); }
-      if (top && !bottom) { B = y1 * (1 - grown); T = -M * (1 - grown); }
-      const points = [[-M, -M], [w + M, -M], [w + M, h + M], [-M, h + M], [-M, -M], [L, T], [L, B], [R, B], [R, T], [L, T], [-M, -M]];
-      return `polygon(evenodd, ${points.map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(", ")})`;
-    };
+    const b = worldBox(reel), ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+    if (ox <= 0 || oy <= 0) continue;
+    const sx = b.l + b.r > a.l + a.r ? 1 : -1, sy = b.t + b.b > a.t + a.b ? 1 : -1; // where the showreel lies
+    const outX = sx > 0 ? a.r - b.l : b.r - a.l, outY = sy > 0 ? a.b - b.t : b.b - a.t;
+    return outX < outY ? {x: -sx * (outX + 8), y: 0} : {x: 0, y: -sy * (outY + 8)};
   }
   return null;
 }
@@ -1212,37 +1206,28 @@ const SWELL = Array.from({length: 41}, (_, i) => { const t = i / 40, eased = .5 
 function runLift(node, up) {
   lift.busy = true;
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches || !node.animate;
-  const covering = still ? [] : coveringTiles(node), hole = still ? null : reelHole(node);
-  const time = still ? 0 : (covering.length ? LIFT_TIME : LIFT_TIME * .65) * (up ? 1 : LIFT_BACK);
-  // The change of order happens while nothing overlaps: half way if clips must make room, otherwise at once/at the end.
-  const swapAt = covering.length ? .5 : up ? 0 : 1;
-  node.classList.toggle("is-rising", up);
-  covering.forEach(c => c.node.animate(SWELL.map(v => ({translate: `${(c.x * v).toFixed(1)}px ${(c.y * v).toFixed(1)}px`})), {duration: time}));
-  let swapped = false, grow = null;
-  const swap = () => {
-    swapped = true;
-    if (up) {
-      if (hole) node.style.clipPath = hole(0);
-      node.style.zIndex = String(++liftZ);
-      if (hole) grow = node.animate([{clipPath: hole(0)}, {clipPath: hole(1)}],
-        {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.6,0,.4,1)", fill: "forwards"});
-    } else {
-      grow?.cancel(); node.liftGrow?.cancel();
-      node.style.zIndex = ""; node.style.clipPath = "";
-    }
-  };
-  if (!up && hole) { // draw back behind the showreel before the order changes
-    node.liftGrow?.cancel();
-    node.liftGrow = node.animate([{clipPath: hole(1)}, {clipPath: hole(0)}],
-      {duration: time * (covering.length ? .5 : 1), easing: "cubic-bezier(.6,0,.4,1)", fill: "forwards"});
-  }
+  const shift = still ? null : reelShift(node), covering = still ? [] : coveringTiles(node, shift);
+  const moving = covering.length > 0 || !!shift;
+  const time = still ? 0 : (moving ? LIFT_TIME : LIFT_TIME * .65) * (up ? 1 : LIFT_BACK);
+  // The change of order happens while nothing overlaps: half way if anything must make room, otherwise at once/at the end.
+  const swapAt = moving ? .5 : up ? 0 : 1;
+  node.classList.toggle("is-rising", up); // zoom and shadow run for exactly as long as the move
+  const swell = (dx, dy) => SWELL.map(v => ({translate: `${(dx * v).toFixed(1)}px ${(dy * v).toFixed(1)}px`}));
+  const moves = covering.map(c => c.node.animate(swell(c.x, c.y), {duration: time, composite: "add"}));
+  if (shift) moves.push(node.animate(swell(shift.x, shift.y), {duration: time, composite: "add"}));
+  // When clips move, the change of order is part of the very same animation (z-index changes in one step at
+  // exactly half time), so it cannot drift from the movement even if the browser is busy.
+  const from = Number(getComputedStyle(node).zIndex) || 0, to = up ? ++liftZ : Number(node.style.getPropertyValue("--z")) || 0;
+  const order = moving ? node.animate([{zIndex: from}, {zIndex: from, offset: .5}, {zIndex: to, offset: .5}, {zIndex: to}], {duration: time, fill: "forwards"}) : null;
+  if (!moving && up) node.style.zIndex = String(to);
+  const clockStart = document.timeline.currentTime; // every part of the move starts on exactly the same tick
+  if (clockStart != null) [...moves, order].forEach(m => { if (m) m.startTime = clockStart; });
   const start = performance.now();
   const tick = now => {
-    const t = time ? Math.min(1, (now - start) / time) : 1;
-    if (!swapped && t >= swapAt) { swap(); if (up && grow) node.liftGrow = grow; }
+    const t = !time ? 1 : order ? (order.playState === "finished" ? 1 : Math.min(1, (Number(order.currentTime) || 0) / time)) : Math.min(1, (now - start) / time);
     if (up && t >= .7 && lift.want === node) { lift.ready?.(); lift.ready = null; } // preview starts within the move
     if (t < 1) { requestAnimationFrame(tick); return; }
-    if (up) { node.liftGrow?.cancel(); node.style.clipPath = ""; }
+    node.style.zIndex = up ? String(to) : ""; order?.cancel();
     lift.up = up ? node : null; lift.busy = false;
     pumpLift();
   };
@@ -1277,7 +1262,11 @@ function setHovered(node, delay) {
     lift.want = node; lift.ready = () => activate(node); pumpLift();
   }, delay ?? (isReel ? 180 : LIFT_DELAY));
 }
-const holdsPointer = node => { const r = node.getBoundingClientRect(); return pointer.x >= r.left && pointer.x <= r.right && pointer.y >= r.top && pointer.y <= r.bottom; };
+// The clip's place in the layout (not where it is drawn mid-move), so stepping aside never loses the hover.
+const holdsPointer = node => {
+  const run = node.parentElement.getBoundingClientRect(), l = run.left + node.offsetLeft, t = run.top + node.offsetTop;
+  return pointer.x >= l && pointer.x <= l + node.offsetWidth && pointer.y >= t && pointer.y <= t + node.offsetHeight;
+};
 function bindHover() {
   viewport.addEventListener("pointermove", event => {
     if (event.pointerType === "touch") return;
