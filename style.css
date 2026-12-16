@@ -1057,3 +1057,40 @@ body.info-hover .island.info-hover-active .info-copy { filter:brightness(1)!impo
 /* clean player: no caption, no link out; the title word is a plain button */
 button.trailer-link{all:unset;cursor:pointer;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit}
 button.trailer-link:hover,button.trailer-link:focus-visible{color:var(--accent)}
+
+
+/* V119 — approved project comments: text only, no panel or label. */
+.hover-note{
+  width:min(390px,38vw)!important;
+  max-width:calc(100vw - 40px)!important;
+  padding:0!important;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  transform:translate3d(0,12px,0)!important;
+  filter:blur(2px);
+  transition:opacity .62s ease,transform .72s cubic-bezier(.2,.75,.25,1),filter .72s ease!important;
+}
+.hover-note.visible{
+  transform:translate3d(0,0,0)!important;
+  filter:blur(0);
+}
+.hover-note span{display:none!important}
+.hover-note p{
+  margin:0!important;
+  color:#111!important;
+  font-family:Georgia,"Times New Roman",serif!important;
+  font-size:clamp(15px,1.25vw,19px)!important;
+  font-style:italic!important;
+  font-weight:400!important;
+  line-height:1.42!important;
+  letter-spacing:0!important;
+  text-shadow:0 0 1px rgba(190,151,82,.35),0 1px 12px rgba(190,151,82,.22)!important;
+}
+.hover-note.typing p::after{display:none!important}
+@media(max-width:700px){
+  .hover-note{width:min(310px,78vw)!important}
+  .hover-note p{font-size:15px!important}
+}
