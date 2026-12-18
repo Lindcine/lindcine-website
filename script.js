@@ -266,7 +266,8 @@ function pickRatio(ctx) {
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
 const T = HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1450 : 1850, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
 document.documentElement.style.setProperty("--T", T + "svh"); // the CSS runs must be exactly one loop wide
-const DRIFT = 1.0, OVER = [.25, 1.1], HERO = 1.10, HERO_EVERY = 3; // OVER and DRIFT decide how much clips overlap (aim: at most 10-15 %)
+const DRIFT = 2.2, OVER = [.7, 1.2], OVER_X = [1.0, 2.0], HERO = 1.10, HERO_EVERY = 3;
+const LOSS_TARGET = .115; // each clip should be covered by about this share (10-15 %): never nothing, never much // OVER and DRIFT decide how much clips overlap (aim: at most 10-15 %)
 function buildPlan() {
   const between = (a, b) => a + rand() * (b - a);
   const free = T - PANEL - 3 * ISL, wts = [0,1,2,3].map(() => .88 + rand() * .24), sum = wts.reduce((a, b) => a + b, 0);
@@ -275,7 +276,7 @@ function buildPlan() {
   ["about","rightnow","contact"].forEach((kind, i) => { x += free * wts[i + 1] / sum; islands.push({kind, x}); x += ISL; });
 
   // Lane borders. They wander, but stay straight-ish beside the text so it always has room.
-  const waves = [1,2,3].map(() => ({n: 4 + Math.floor(rand() * 3), p: rand() * 6.283}));
+  const waves = [1,2,3].map(() => ({n: 2 + Math.floor(rand() * 2), p: rand() * 6.283}));
   const calm = x => Math.min(1, ...islands.map(s => {
     const d = Math.abs(((x - s.x - ISL / 2) % T + T * 1.5) % T - T / 2);
     return Math.max(0, (d - 90) / 70);
@@ -314,7 +315,7 @@ function buildPlan() {
       const r = TILE_RATIOS[ratio];
       const top = reach(lane, A + total, A + total + 26 * r, Math.min), bottom = reach(lane + 1, A + total, A + total + 26 * r, Math.max);
       const e1 = lane ? between(...OVER) : between(0, 1), e2 = lane < 3 ? between(...OVER) : between(0, 1);
-      const t = {ratio, r, e1, e2, h: bottom - top + e1 + e2, ov: list.length ? between(...OVER) : 0, hero: false};
+      const t = {ratio, r, e1, e2, h: bottom - top + e1 + e2, ov: list.length ? between(...OVER_X) : 0, hero: false};
       total += t.h * r - t.ov;
       list.push(t);
     }
@@ -396,8 +397,36 @@ function frontCount(p) {
 }
 // Settle the stacking order (the costly part), then drop the working data.
 function finishPlan(p) {
-  // Upper lanes lie over lower ones, so every clip only ever loses the thin strip along its top edge.
-  const order = p.raw.map((t, i) => i).sort((a, b) => p.raw[a].z - p.raw[b].z);
+  // Stacking order. Every clip should end up covered by roughly LOSS_TARGET of itself: not by nothing (then the
+  // overlap looks like a mistake) and not by much. Alternating who lies on top of whom follows from that, and
+  // breaks up long straight seams. Local search over the stacking order using overlap areas.
+  const raw = p.raw, n = raw.length, reel = {x: p.reelX, y: REEL_Y, w: PANEL, h: HM};
+  raw.forEach(t => { t.w = t.h * TILE_RATIOS[t.ratio]; t.a = t.w * (Math.min(100, t.y + t.h) - Math.max(0, t.y)); });
+  const dx = (a, b) => ((b.x - a.x) % T + T * 1.5) % T - T / 2;
+  const area = (a, b, d) => { // overlap of a and b (b placed d to the right of a), on screen only
+    const ox = Math.min(a.w, d + b.w) - Math.max(0, d), oy = Math.min(100, a.y + a.h, b.y + b.h) - Math.max(0, a.y, b.y);
+    return ox > 0 && oy > 0 ? ox * oy : 0;
+  };
+  const nb = raw.map(() => []), fixed = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const a = raw[i], d = ((reel.x - a.x) % T + T * 1.5) % T - T / 2;
+    fixed[i] = area(a, {x: 0, y: reel.y, w: reel.w, h: reel.h}, d) / a.a;
+    for (let j = i + 1; j < n; j++) { const o = area(a, raw[j], dx(a, raw[j])); if (o > 0) { nb[i].push([j, o / a.a]); nb[j].push([i, o / raw[j].a]); } }
+  }
+  const z = Float64Array.from(raw, t => (3 - t.lane) * 10 + rand() * 9);
+  const loss = i => { let l = fixed[i]; for (const [j, f] of nb[i]) if (z[j] > z[i]) l += f; return l; };
+  const price = l => { const e = l - LOSS_TARGET; return e > 0.03 ? 8 * e * e : e > 0 ? 2 * e * e : e * e; };
+  const touched = (i, j) => { const set = new Set([i, j]); nb[i].forEach(e => set.add(e[0])); nb[j].forEach(e => set.add(e[0])); return set; };
+  const cost = set => { let c = 0; for (const k of set) c += price(loss(k)); return c; };
+  const pairs = []; nb.forEach((list, i) => list.forEach(([j]) => { if (i < j) pairs.push([i, j]); }));
+  const ROUNDS = 60000;
+  for (let it = 0; it < ROUNDS && pairs.length; it++) {
+    const [i, j] = pairs[Math.floor(rand() * pairs.length)], set = touched(i, j), before = cost(set);
+    [z[i], z[j]] = [z[j], z[i]];
+    const d = cost(set) - before, temp = .004 * (1 - it / ROUNDS);
+    if (d > 0 && (temp <= 0 || rand() >= Math.exp(-d / temp))) [z[i], z[j]] = [z[j], z[i]];
+  }
+  const order = Array.from({length: n}, (_, i) => i).sort((a, b) => z[a] - z[b]);
   order.forEach((i, rank) => { p.tiles[i][4] = rank + 1; });
   delete p.raw;
 }
@@ -731,7 +760,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v12";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v13";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
