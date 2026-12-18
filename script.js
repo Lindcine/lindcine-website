@@ -266,33 +266,7 @@ function pickRatio(ctx) {
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
 const T = HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1450 : 1850, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
 document.documentElement.style.setProperty("--T", T + "svh"); // the CSS runs must be exactly one loop wide
-const DRIFT = 2.5, OVER = [.5, 2.4], HERO = 1.22, HERO_EVERY = 3;
-// How much of a clip can be seen (share of 60 sample points not covered by anything higher in the pile).
-function visibleShare(t, near) {
-  let seen = 0;
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 6; j++) {
-    const x = t.x + t.w * (i + .5) / 10, y = t.y + t.h * (j + .5) / 6;
-    if (y >= 0 && y <= 100 && !near.some(o => o.t.z > t.z && ((x - o.t.x - o.dx) % T + T) % T < o.t.w && y > o.t.y && y < o.t.y + o.t.h)) seen++;
-  }
-  return seen / 60;
-}
-// Move a buried clip to the top of the pile whenever that leaves its neighbourhood better off.
-function restack(tiles) {
-  tiles.map((t, i) => i).sort((a, b) => tiles[a].z - tiles[b].z).forEach((i, rank) => tiles[i].z = rank + 1);
-  const near = tiles.map(a => tiles.filter(b => {
-    if (a === b) return false;
-    const d = ((b.x - a.x) % T + T * 1.5) % T - T / 2;
-    return d < a.w && -d < b.w && a.y < b.y + b.h && b.y < a.y + a.h;
-  }).map(t => ({t, dx: 0})));
-  const low = i => Math.min(visibleShare(tiles[i], near[i]), ...near[i].map(o => visibleShare(o.t, near[tiles.indexOf(o.t)])));
-  let top = tiles.length;
-  for (let pass = 0; pass < 3; pass++) tiles.forEach((t, i) => {
-    if (visibleShare(t, near[i]) >= .75) return;
-    const before = low(i), z = t.z;
-    t.z = ++top;
-    if (low(i) <= before) t.z = z;
-  });
-}
+const DRIFT = 1.0, OVER = [.25, 1.1], HERO = 1.10, HERO_EVERY = 3; // OVER and DRIFT decide how much clips overlap (aim: at most 10-15 %)
 function buildPlan() {
   const between = (a, b) => a + rand() * (b - a);
   const free = T - PANEL - 3 * ISL, wts = [0,1,2,3].map(() => .88 + rand() * .24), sum = wts.reduce((a, b) => a + b, 0);
@@ -301,7 +275,7 @@ function buildPlan() {
   ["about","rightnow","contact"].forEach((kind, i) => { x += free * wts[i + 1] / sum; islands.push({kind, x}); x += ISL; });
 
   // Lane borders. They wander, but stay straight-ish beside the text so it always has room.
-  const waves = [1,2,3].map(() => ({n: 6 + Math.floor(rand() * 5), p: rand() * 6.283}));
+  const waves = [1,2,3].map(() => ({n: 4 + Math.floor(rand() * 3), p: rand() * 6.283}));
   const calm = x => Math.min(1, ...islands.map(s => {
     const d = Math.abs(((x - s.x - ISL / 2) % T + T * 1.5) % T - T / 2);
     return Math.max(0, (d - 90) / 70);
@@ -329,8 +303,9 @@ function buildPlan() {
     return ratio;
   }
   // Fill one lane from A to B. The first tile starts exactly at A and the last ends exactly at B.
-  function run(lane, A, B, heroes, firstRatio) {
-    const list = [], L = B - A;
+  // Build one candidate row of clips for a lane stretch and say how badly it fits (0 = perfectly).
+  function candidateRow(lane, A, L, heroes, firstRatio) {
+    const list = [], ctx0Index = context.length;
     let total = 0;
     while (total < L) {
       let ratio;
@@ -344,13 +319,41 @@ function buildPlan() {
       list.push(t);
     }
     heroes(list);
-    total = list.reduce((a, t) => a + t.h * t.r * (t.hero ? HERO : 1) - t.ov, 0);
-    // One tile too many? Drop it if the others only need to grow a little.
-    const last = list[list.length - 1], without = total - (last.h * last.r * (last.hero ? HERO : 1) - last.ov);
-    if (list.length > 3 && !last.hero && L / without < 1.15) { list.pop(); context.pop(); total = without; }
-    const widths = list.reduce((a, t) => a + t.h * t.r * (t.hero ? HERO : 1), 0), joints = widths - total;
-    const grow = total < L ? (L + joints) / widths : 1;      // too short: slightly bigger tiles
-    const squeeze = total > L ? (total - L) / Math.max(1, list.length - 1) : 0; // too long: a bit more overlap
+    const widthOf = t => t.h * t.r * (t.hero ? HERO : 1);
+    // How badly does a row fit? Too long: every joint overlaps a bit more. Too short: every clip grows a bit.
+    const fit = row => {
+      const widths = row.reduce((a, t) => a + widthOf(t), 0), joints = row.reduce((a, t) => a + t.ov, 0), total = widths - joints;
+      const c = total >= L ? (total - L) / Math.max(1, row.length - 1) / (widths / row.length) : (L + joints) / widths - 1;
+      return c;
+    };
+    // Dropping one clip (any that is not big or first) may fit far better than squeezing them all together.
+    let best = {cost: fit(list), drop: -1};
+    if (list.length > 3) list.forEach((t, i) => {
+      if (t.hero || (i === 0 && firstRatio)) return;
+      const rest = list.filter((_, k) => k !== i);
+      const cost = fit(rest);
+      if (cost < best.cost) best = {cost, drop: i};
+    });
+    if (best.drop >= 0) { list.splice(best.drop, 1); context.splice(ctx0Index + best.drop, 1); if (best.drop === 0) list[0].ov = 0; }
+    return {list, cost: best.cost, widthOf};
+  }
+  // Fill one lane from A to B. The first tile starts exactly at A and the last ends exactly at B.
+  function run(lane, A, B, heroes, firstRatio) {
+    const L = B - A, tries = L > 900 ? 1 : 14, ctx0 = context.length, sc0 = scarce.length, counts = scarce.map(o => o.neighbours);
+    let best = null;
+    for (let k = 0; k < tries; k++) { // short stretches: try several rows and keep the one that fits with the least overlap
+      context.length = ctx0; scarce.length = sc0; scarce.forEach((o, i) => { o.neighbours = counts[i]; });
+      const row = candidateRow(lane, A, L, heroes, firstRatio);
+      row.ctx = context.slice(ctx0); row.sc = scarce.slice(sc0);
+      if (!best || row.cost < best.cost) best = row;
+    }
+    context.length = ctx0; scarce.length = sc0;
+    if (tries > 1) scarce.forEach((o, i) => { o.neighbours = counts[i]; });
+    context.push(...best.ctx); scarce.push(...best.sc);
+    const {list, widthOf} = best;
+    const total = list.reduce((a, t) => a + widthOf(t) - t.ov, 0), widths = list.reduce((a, t) => a + widthOf(t), 0);
+    const grow = total < L ? (L + (widths - total)) / widths : 1;                  // too short: slightly bigger tiles
+    const squeeze = total > L ? (total - L) / Math.max(1, list.length - 1) : 0;    // too long: a bit more overlap
     let cursor = A;
     list.forEach((t, i) => {
       const scale = grow * (t.hero ? HERO : 1);
@@ -361,7 +364,7 @@ function buildPlan() {
       const top = reach(lane, x0, x0 + w, Math.min) - t.e1, bottom = reach(lane + 1, x0, x0 + w, Math.max) + t.e2;
       if (!t.hero && bottom - top > h) { h = bottom - top; w = h * t.r; } // never leave a gap when a border wanders
       const y = top - (h - (bottom - top)) * (lane === 0 ? 0 : lane === 3 ? 1 : .5);
-      tiles.push({x: ((x0 % T) + T) % T, y, h, ratio: t.ratio, z: rand() - (t.hero ? 1 : 0)});
+      tiles.push({x: ((x0 % T) + T) % T, y, h, ratio: t.ratio, lane, hero: t.hero, z: lane * -1000 + rand()});
     });
   }
   const sprinkle = list => { // a big tile now and then, never at the end of a run (that is beside the text)
@@ -371,12 +374,12 @@ function buildPlan() {
   const reelMid = reelX + PANEL / 2, phase = [reelMid - between(20, 52), 0, 0, reelMid - between(20, 52)];
   run(0, phase[0], phase[0] + T + 2, () => {}, "2-35"); // no big tiles in the outer lanes: they would reach into the text
   [1, 2].forEach(lane => {
-    let from = reelX + PANEL - 3;
+    let from = reelX + PANEL - 1.5;
     islands.forEach((s, i) => {
       run(lane, from, s.x + between(36, 52), list => { sprinkle(list); if (i === 0) list[0].hero = true; });
       from = s.x + ISL - between(36, 52);
     });
-    run(lane, from, reelX + T + 3, list => { sprinkle(list); list[list.length - 1].hero = true; });
+    run(lane, from, reelX + T + 1.5, list => { sprinkle(list); list[list.length - 1].hero = true; });
   });
   run(3, phase[3], phase[3] + T + 2, () => {}, "2-35");
   return {raw: tiles, reelX, islands, tiles: tiles.map(t => [+t.x.toFixed(2), +t.y.toFixed(2), +t.h.toFixed(2), t.ratio, 0])};
@@ -393,9 +396,9 @@ function frontCount(p) {
 }
 // Settle the stacking order (the costly part), then drop the working data.
 function finishPlan(p) {
-  p.raw.forEach(t => { t.w = t.h * TILE_RATIOS[t.ratio]; });
-  restack(p.raw);
-  p.raw.forEach((t, i) => { p.tiles[i][4] = t.z; });
+  // Upper lanes lie over lower ones, so every clip only ever loses the thin strip along its top edge.
+  const order = p.raw.map((t, i) => i).sort((a, b) => p.raw[a].z - p.raw[b].z);
+  order.forEach((i, rank) => { p.tiles[i][4] = rank + 1; });
   delete p.raw;
 }
 // Lower is better: buried clips and long straight seams, measured on a 1 svh picture of the wall.
@@ -407,7 +410,7 @@ function scorePlan(p) {
   };
   p.tiles.map((t, i) => i).sort((a, b) => p.tiles[a][4] - p.tiles[b][4]).forEach(i => {
     const [x, y, h, ratio] = p.tiles[i], w = h * TILE_RATIOS[ratio];
-    total[i] = w * h; seen[i] = 0; paint(x, y, w, h, i);
+    total[i] = w * (Math.min(100, y + h) - Math.max(0, y)); // only the part on screen counts seen[i] = 0; paint(x, y, w, h, i);
   });
   paint(p.reelX, REEL_Y, PANEL, HM, -2);
   owner.forEach(id => { if (id >= 0) seen[id]++; });
@@ -423,10 +426,10 @@ function scorePlan(p) {
   const vertical = longest(T, 100, (x, y) => y * T + x, (x, y) => y * T + (x + 1) % T);
   const horizontal = longest(99, T, (y, x) => y * T + x, (y, x) => (y + 1) * T + x);
   const worst = Math.min(...seen.map((n, i) => n / total[i]));
-  return Math.max(0, .75 - worst) * 500 + Math.max(0, vertical - 30) * 2 + Math.max(0, horizontal - 60) * .6;
+  return Math.max(0, .88 - worst) * 600 + Math.max(0, vertical - 30) * 2 + Math.max(0, horizontal - 60) * .6;
 }
 // Make many cheap rough layouts, then spend time only on the few that fit the most priority films.
-function buildPlanPool(candidates = 32) {
+function buildPlanPool(candidates = 24) {
   const rough = Array.from({length: candidates}, () => { const plan = buildPlan(); return {plan, front: frontCount(plan)}; });
   rough.sort((a, b) => b.front - a.front);
   const list = rough.slice(0, 5).map(e => { finishPlan(e.plan); return {...e, score: scorePlan(e.plan)}; });
@@ -728,7 +731,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v11";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v12";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
