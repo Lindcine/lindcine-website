@@ -1587,15 +1587,126 @@ function decorateTiles() {
   track.querySelectorAll('.world-run:not([data-copy="1"]) :is(.tile, a, button)').forEach(n => n.tabIndex = -1);
 }
 // One opening moment: the wall lights up outwards from the showreel.
-function playIntro() {
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const mid = window.innerWidth / 2;
-  track.querySelectorAll(".wall-tile").forEach(node => {
-    const r = node.getBoundingClientRect();
-    if (r.right < 0 || r.left > window.innerWidth) return;
-    node.animate([{opacity:0}, {opacity:1}], {duration:700, delay:150 + Math.abs(r.left + r.width / 2 - mid) * .9, easing:"ease-out", fill:"backwards"});
+/* ---- Intro. The showreel fades up out of the dark, then the rest of the wall scatters in from the showreel
+   outwards, with soft synthesised sounds (Web Audio, no files). Browsers only allow sound after the visitor has
+   clicked or tapped on the site, so on a first visit the intro is silent; the sound button turns it on and replays. ---- */
+const INTRO = {reel: 1200, firstTile: 800, perTile: 34, tileTime: 760, soundTiles: 26}; // ms
+const sound = {ctx: null, out: null, noise: null, pref: (() => { try { return localStorage.getItem("lindcine-sound") !== "0"; } catch { return true; } })()};
+const soundButton = document.querySelector("#soundToggle");
+function soundState() { // "on" = audible, "off" = muted by the visitor, "blocked" = wanted but the browser is waiting for a click
+  return !sound.pref ? "off" : sound.ctx?.state === "running" ? "on" : "blocked";
+}
+function showSoundState() { if (soundButton) { soundButton.dataset.state = soundState(); soundButton.setAttribute("aria-pressed", String(soundState() === "on")); } }
+async function wakeAudio() {
+  if (!sound.pref) return null;
+  try {
+    if (!sound.ctx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return null;
+      sound.ctx = new Ctx();
+      const mix = sound.ctx.createGain(), squash = sound.ctx.createDynamicsCompressor();
+      mix.gain.value = .6; mix.connect(squash); squash.connect(sound.ctx.destination); sound.out = mix;
+      const length = sound.ctx.sampleRate * .3, buffer = sound.ctx.createBuffer(1, length, sound.ctx.sampleRate), data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+      sound.noise = buffer;
+    }
+    if (sound.ctx.state !== "running") await Promise.race([sound.ctx.resume(), new Promise(r => setTimeout(r, 150))]);
+  } catch { return null; }
+  showSoundState();
+  return sound.ctx.state === "running" ? sound.ctx : null;
+}
+// The sounds, all built from a little noise and a few sine waves.
+function swell(ctx, at) { // low rise under the showreel
+  const t = ctx.currentTime + at, tone = ctx.createOscillator(), level = ctx.createGain();
+  tone.type = "sine"; tone.frequency.setValueAtTime(46, t); tone.frequency.exponentialRampToValueAtTime(98, t + 1.5);
+  level.gain.setValueAtTime(.0001, t); level.gain.exponentialRampToValueAtTime(.26, t + .7); level.gain.exponentialRampToValueAtTime(.0001, t + 1.9);
+  tone.connect(level); level.connect(sound.out); tone.start(t); tone.stop(t + 2);
+  const air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), airLevel = ctx.createGain();
+  air.buffer = sound.noise; air.loop = true; band.type = "bandpass"; band.Q.value = .8;
+  band.frequency.setValueAtTime(260, t); band.frequency.exponentialRampToValueAtTime(2400, t + 1.3);
+  airLevel.gain.setValueAtTime(.0001, t); airLevel.gain.exponentialRampToValueAtTime(.07, t + .8); airLevel.gain.exponentialRampToValueAtTime(.0001, t + 1.6);
+  air.connect(band); band.connect(airLevel); airLevel.connect(sound.out); air.start(t); air.stop(t + 1.8);
+}
+function flick(ctx, at, pan) { // a clipping landing on the wall
+  const t = ctx.currentTime + at, air = ctx.createBufferSource(), band = ctx.createBiquadFilter(), level = ctx.createGain();
+  air.buffer = sound.noise; band.type = "bandpass"; band.Q.value = 1.4; band.frequency.value = 900 + Math.random() * 2400;
+  const peak = .05 + Math.random() * .05;
+  level.gain.setValueAtTime(peak, t); level.gain.exponentialRampToValueAtTime(.0001, t + .09);
+  const tail = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (tail) tail.pan.value = pan;
+  air.connect(band); band.connect(level); (tail ? (level.connect(tail), tail) : level).connect(sound.out);
+  air.start(t, Math.random() * .1, .12);
+  const pop = ctx.createOscillator(), popLevel = ctx.createGain(); // a small soft thump under it
+  pop.type = "triangle"; pop.frequency.setValueAtTime(420 + Math.random() * 220, t); pop.frequency.exponentialRampToValueAtTime(150, t + .07);
+  popLevel.gain.setValueAtTime(.045, t); popLevel.gain.exponentialRampToValueAtTime(.0001, t + .09);
+  pop.connect(popLevel); (tail || sound.out) && popLevel.connect(tail || sound.out); pop.start(t); pop.stop(t + .1);
+}
+function settle(ctx, at) { // quiet resolving chord when it has all landed
+  [196, 294, 392].forEach((hz, i) => {
+    const t = ctx.currentTime + at + i * .05, tone = ctx.createOscillator(), level = ctx.createGain();
+    tone.type = "sine"; tone.frequency.value = hz;
+    level.gain.setValueAtTime(.0001, t); level.gain.exponentialRampToValueAtTime(.03, t + .25); level.gain.exponentialRampToValueAtTime(.0001, t + 2.2);
+    tone.connect(level); level.connect(sound.out); tone.start(t); tone.stop(t + 2.3);
   });
 }
+
+function playIntro() {
+  rebase(); // the first position may lie a loop too far along; settle it so the clips animated are the ones on screen
+  document.documentElement.classList.remove("is-intro");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const t0 = performance.now(), W = window.innerWidth, H = window.innerHeight;
+  const events = [];
+  const seen = n => { const r = n.getBoundingClientRect(); return r.right > 0 && r.left < W && r.bottom > 0 && r.top < H ? r : null; };
+  const fade = (node, keyframes, options) => node.animate(keyframes, {fill: "backwards", ...options});
+  let centre = {x: W / 2, y: H / 2};
+  const reel = [...track.querySelectorAll(".reel-tile")].find(seen), reelBox = reel && seen(reel);
+  if (reelBox) {
+    centre = {x: reelBox.left + reelBox.width / 2, y: reelBox.top + reelBox.height / 2};
+    fade(reel, [{opacity: 0, scale: 1.035}, {opacity: 1, scale: 1}], {duration: INTRO.reel, easing: "cubic-bezier(.3,.6,.2,1)"});
+    events.push({at: 0, kind: "swell"});
+  }
+  const tiles = [...track.querySelectorAll(".wall-tile")].map(n => ({n, r: seen(n)})).filter(e => e.r).map(e => {
+    const dx = e.r.left + e.r.width / 2 - centre.x, dy = e.r.top + e.r.height / 2 - centre.y;
+    return {...e, dx, dy, d: Math.hypot(dx, dy * 1.15) + Math.random() * 120};
+  }).sort((a, b) => a.d - b.d);
+  tiles.forEach((e, i) => {
+    const delay = INTRO.firstTile + Math.min(i * INTRO.perTile, 1700) + Math.random() * 110, length = Math.hypot(e.dx, e.dy) || 1;
+    fade(e.n, [
+      {opacity: 0, scale: .86, translate: `${-e.dx / length * 26}px ${-e.dy / length * 26}px`},
+      {opacity: 1, scale: 1, translate: "0px 0px"}],
+      {duration: INTRO.tileTime + Math.random() * 220, delay, easing: "cubic-bezier(.3,1.25,.5,1)"});
+    if (i < INTRO.soundTiles) events.push({at: delay + 60, kind: "flick", pan: Math.max(-.7, Math.min(.7, (e.r.left + e.r.width / 2 - W / 2) / W * 1.4))});
+  });
+  const last = INTRO.firstTile + Math.min(tiles.length * INTRO.perTile, 1700) + INTRO.tileTime;
+  events.push({at: last - 250, kind: "settle"});
+  document.querySelectorAll(".island").forEach(n => { if (seen(n)) fade(n, [{opacity: 0}, {opacity: 1}], {duration: 900, delay: INTRO.firstTile + 400}); });
+  const header = document.querySelector(".site-header");
+  if (header) fade(header, [{opacity: 0}, {opacity: 1}], {duration: 800, delay: last - 600});
+  // Sound, if the browser allows it. Whatever has already passed by the time the audio wakes up is skipped.
+  wakeAudio().then(ctx => {
+    if (!ctx) return;
+    const late = performance.now() - t0;
+    events.filter(e => e.at >= late).forEach(e => {
+      const at = (e.at - late) / 1000;
+      if (e.kind === "swell") swell(ctx, at); else if (e.kind === "flick") flick(ctx, at, e.pan); else settle(ctx, at);
+    });
+  });
+}
+if (soundButton) {
+  soundButton.addEventListener("click", async () => {
+    if (soundState() === "on") { // mute
+      sound.pref = false; try { localStorage.setItem("lindcine-sound", "0"); } catch {}
+      sound.ctx?.suspend?.(); showSoundState();
+    } else { // turn on, and replay the intro so it can be heard
+      sound.pref = true; try { localStorage.setItem("lindcine-sound", "1"); } catch {}
+      showSoundState();
+      playIntro();
+    }
+  });
+  showSoundState();
+}
+// the first click or tap on the page is what lets the browser play sound
+["pointerdown", "keydown"].forEach(type => window.addEventListener(type, () => { if (sound.pref && sound.ctx?.state === "suspended") wakeAudio(); }, {once: true, passive: true}));
 
 // V85 — logo fades and the info-section atmosphere only run while on screen.
 // Several hundred CSS animations used to tick all the time, even far off-screen.
