@@ -59,8 +59,8 @@ const projects = [
   {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"graded-v1-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",previewPoster:"graded-v1-poster.webp"},
   {id:"nordea-facebook-reel",title:"Nordea",ratio:"16-9",platform:"facebook",video:"https://www.facebook.com/reel/584696052619871",videoId:"584696052619871",image:"nordea-poster.webp",note:"A moment that brings people together.",noteType:"BRAND FILM"},
   {id:"nykvarn-861250873",title:"Nykvarns Kommun",ratio:"16-9",platform:"vimeo",videoId:"861250873",video:"https://vimeo.com/861250873",image:"nykvarn-kommun-861250873-poster.webp"},
-  {id:"wist-instagram-1",title:"WIST PI",ratio:"16-9",platform:"instagram",videoId:"DEnRycZsOnS",video:"https://www.instagram.com/p/DEnRycZsOnS/",image:"",preview:"https://www.instagram.com/p/DEnRycZsOnS/embed/"},
-  {id:"wist-instagram-2",title:"WIST PI",ratio:"16-9",platform:"instagram",videoId:"DHoIzUhoGXr",video:"https://www.instagram.com/p/DHoIzUhoGXr/",image:"",preview:"https://www.instagram.com/p/DHoIzUhoGXr/embed/"},
+  {id:"wist-instagram-1",title:"WIST PI",ratio:"1-1",platform:"local",video:"Wist_1.mp4",image:"wist-1-poster.webp",preview:"Wist_1.mp4"},
+  {id:"wist-instagram-2",title:"WIST PI",ratio:"1-1",platform:"local",video:"Wist_2.mp4",image:"wist-2-poster.webp",preview:"Wist_2.mp4"},
   {id:"civil-rights-defenders-905626938",title:"Civil Rights Defenders",ratio:"16-9",platform:"vimeo",videoId:"905626938",video:"https://vimeo.com/905626938",image:"civil-rights-defenders-poster.webp"},
   {id:"bro-hof-824731433",title:"Bro Hof Golf Club",ratio:"16-9",platform:"vimeo",videoId:"824731433",video:"https://vimeo.com/824731433",image:"bro-hof-824731433-poster.webp"}
 ];
