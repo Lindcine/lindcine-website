@@ -57,7 +57,12 @@ const projects = [
   {id:"your-mind-festival",title:"Your Mind Festival 2026",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",image:"your-mind-festival-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795900126/YourMindFestival_2026_1080p_under100MB.mp4",previewPoster:"your-mind-festival-poster.webp",note:"A little less noise. A little more you."},
   {id:"kolmarden",title:"Kolmården Insta 1_1",ratio:"1",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",image:"Kolmarden_Insta_1_1_hd-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795899585/Kolmarden_Insta_1_1_hd.mp4",previewPoster:"Kolmarden_Insta_1_1_hd-poster.webp"},
   {id:"graded-v1",title:"GRADED V1",ratio:"16-9",platform:"cloudinary",video:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",image:"graded-v1-poster.webp",preview:"https://res.cloudinary.com/dzbjygtf/video/upload/v1795990291/GRADED_V1_Converted.mp4",previewPoster:"graded-v1-poster.webp"},
-  {id:"nordea-facebook-reel",title:"Nordea",ratio:"16-9",platform:"facebook",video:"https://www.facebook.com/reel/584696052619871",videoId:"584696052619871",image:"nordea-poster.webp",note:"A moment that brings people together.",noteType:"BRAND FILM"}
+  {id:"nordea-facebook-reel",title:"Nordea",ratio:"16-9",platform:"facebook",video:"https://www.facebook.com/reel/584696052619871",videoId:"584696052619871",image:"nordea-poster.webp",note:"A moment that brings people together.",noteType:"BRAND FILM"},
+  {id:"nykvarn-861250873",title:"Nykvarns Kommun",ratio:"16-9",platform:"vimeo",videoId:"861250873",video:"https://vimeo.com/861250873",image:"nykvarn-kommun-861250873-poster.webp"},
+  {id:"wist-instagram-1",title:"WIST PI",ratio:"16-9",platform:"instagram",videoId:"DEnRycZsOnS",video:"https://www.instagram.com/p/DEnRycZsOnS/",image:"",preview:"https://www.instagram.com/p/DEnRycZsOnS/embed/"},
+  {id:"wist-instagram-2",title:"WIST PI",ratio:"16-9",platform:"instagram",videoId:"DHoIzUhoGXr",video:"https://www.instagram.com/p/DHoIzUhoGXr/",image:"",preview:"https://www.instagram.com/p/DHoIzUhoGXr/embed/"},
+  {id:"civil-rights-defenders-905626938",title:"Civil Rights Defenders",ratio:"16-9",platform:"vimeo",videoId:"905626938",video:"https://vimeo.com/905626938",image:"civil-rights-defenders-poster.webp"},
+  {id:"bro-hof-824731433",title:"Bro Hof Golf Club",ratio:"16-9",platform:"vimeo",videoId:"824731433",video:"https://vimeo.com/824731433",image:"bro-hof-824731433-poster.webp"}
 ];
 
 const track = document.querySelector("#worldTrack");
@@ -131,7 +136,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
     ? `<img class="brand-logo-overlay brand-logo-kth" src="kth-oscar-logo-navy.webp" alt="KTH Vetenskap och Konst" loading="lazy" decoding="async">`
     : project.id === "new10"
       ? `<span class="brand-scrim" aria-hidden="true"></span><img class="brand-logo-overlay brand-logo-happysocks" src="happy-socks-logo-white.webp" alt="Happy Socks" loading="lazy" decoding="async">`
-      : project.id === "new03"
+      : ["new03","nykvarn-861250873"].includes(project.id)
         ? `<img class="brand-logo-overlay brand-logo-nykvarn" src="nykvarn-kommun-logo-transparent.webp" alt="Nykvarns kommun" loading="lazy" decoding="async">`
         : ["wedding","spritfabriken-boe-2","spritfabriken-boe-3"].includes(project.id)
           ? `<img class="brand-logo-overlay brand-logo-ebo" src="ebo-logo-white.webp" alt="EBO" loading="lazy" decoding="async">`
@@ -141,7 +146,7 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
               ? `<img class="brand-logo-overlay brand-logo-unibet" src="unibet-logo-transparent.webp" alt="Unibet" loading="lazy" decoding="async">`
               : ["bts","campaign"].includes(project.id)
                 ? `<img class="brand-logo-overlay brand-logo-demokrati" src="demokrati-pagar-logo-transparent.webp" alt="Sveriges Riksdag" loading="lazy" decoding="async">`
-                : project.id === "doc"
+                : ["doc","bro-hof-824731433"].includes(project.id)
                   ? `<img class="brand-logo-overlay brand-logo-beauty-golf" src="beauty-of-golf-logo-transparent.webp" alt="The Beauty of Golf" loading="lazy" decoding="async">`
                   : project.id === "new09"
                     ? `<img class="brand-logo-overlay brand-logo-nicks" src="nicks-logo-transparent.webp" alt="Nick's" loading="lazy" decoding="async">`
@@ -179,7 +184,11 @@ function tile(project, extra = "", tall = false, placement = "", tileRatio = pro
                                                     ? `<img class="brand-logo-overlay brand-logo-amazon" src="amazon-logo-transparent-shadow.webp" alt="Amazon" loading="lazy" decoding="async">`
                                                     : project.id === "envigas-748036968"
                                                       ? `<img class="brand-logo-overlay brand-logo-envigas" src="envigas-logo-transparent.webp" alt="Envigas" loading="lazy" decoding="async">`
-                                                      : "";
+                                                      : ["wist-instagram-1","wist-instagram-2"].includes(project.id)
+                                                        ? `<img class="brand-logo-overlay brand-logo-wist" src="wist-pi-logo-transparent.png" alt="WIST PI" loading="lazy" decoding="async">`
+                                                        : project.id === "civil-rights-defenders-905626938"
+                                                          ? `<img class="brand-logo-overlay brand-logo-crd" src="civil-rights-defenders-logo-white.png" alt="Civil Rights Defenders" loading="lazy" decoding="async">`
+                                                          : "";
   const platformData = project.platform
     ? `data-platform="${esc(project.platform)}" data-video-id="${esc(project.videoId)}"`
     : "";
@@ -576,6 +585,9 @@ function applyProjectToSlot(slot, project, sequence) {
    ------------------------------------------------------------------ */
 const RELATED_GROUPS = {
   bts:"democracy", campaign:"democracy", events:"democracy",          // Riksdag / democracy films
+  new03:"nykvarn", "nykvarn-861250873":"nykvarn",
+  doc:"brohof", "bro-hof-824731433":"brohof",
+  "wist-instagram-1":"wist", "wist-instagram-2":"wist",
   wedding:"spritfabriken", "spritfabriken-boe-2":"spritfabriken",     // same EBO logo
   new01:"tele2", "vimeo-894024734":"tele2",                           // both Tele2-branded thumbnails
   light:"kth", music:"kth", new06:"kth", new04:"kth", "kth-innovation-award-693091583":"kth",
