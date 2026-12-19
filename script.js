@@ -275,20 +275,36 @@ function buildPlan() {
   let x = reelX + PANEL;
   ["about","rightnow","contact"].forEach((kind, i) => { x += free * wts[i + 1] / sum; islands.push({kind, x}); x += ISL; });
 
-  // Lane borders. They wander, but stay straight-ish beside the text so it always has room.
-  const waves = [1,2,3].map(() => ({n: 2 + Math.floor(rand() * 2), p: rand() * 6.283}));
-  const calm = x => Math.min(1, ...islands.map(s => {
-    const d = Math.abs(((x - s.x - ISL / 2) % T + T * 1.5) % T - T / 2);
-    return Math.max(0, (d - 90) / 70);
-  }));
-  const border = (k, x) => k === 0 ? -1 : k === 4 ? 101 : 25 * k + DRIFT * calm(x) * Math.sin(waves[k - 1].n * 6.283 * x / T + waves[k - 1].p);
-  // beside the showreel the outer lanes must reach its top and bottom edge
-  const edge = (k, x) => {
-    const v = border(k, x), d = ((x - reelX) % T + T) % T;
-    if (d > PANEL + 6 && d < T - 6) return v;
-    return k === 1 ? Math.max(v, REEL_Y + .3) : k === 3 ? Math.min(v, REEL_Y + HM - .3) : v;
+  // The wall is 3, 4 or 5 clips high, changing from one stretch between two sections to the next. Next to the
+  // sections the rows always settle on the same four-row grid, so the showreel and the text have room.
+  const gaps = [{from: reelX + PANEL, to: islands[0].x}, {from: islands[0].x + ISL, to: islands[1].x},
+    {from: islands[1].x + ISL, to: islands[2].x}, {from: islands[2].x + ISL, to: reelX + T}];
+  const pattern = [[5, 3, 4, 5], [4, 3, 5, 5], [5, 4, 3, 5], [5, 5, 3, 4]][Math.floor(rand() * 4)]; // the sides of the showreel get 5
+  gaps.forEach((g, i) => { g.rows = pattern[i]; });
+  const OUTER = {3: 31, 4: 25, 5: 21}; // height of the top (and bottom) row for each row count
+  const waves = [1, 2, 3, 4].map(() => ({n: 2 + Math.floor(rand() * 2), p: rand() * 6.283}));
+  const gapAt = x => { const m = ((x % T) + T) % T; return gaps.find(g => (m >= g.from - 45 && m <= g.to + 45) || (m + T >= g.from - 45 && m + T <= g.to + 45)); };
+  const settle = x => { // 0 next to a section, 1 well inside a stretch (smoothed)
+    const g = gapAt(x); if (!g) return 0;
+    const m = ((x % T) + T) % T, mm = m < g.from - 45 ? m + T : m, d = Math.min(mm - g.from, g.to - mm) + 45;
+    const k = Math.max(0, Math.min(1, (d - 25) / 135)); // a long, gentle change keeps neighbouring clips from overlapping more
+    return k * k * (3 - 2 * k);
   };
-  const reach = (k, x0, x1, fn) => { let v = edge(k, x0); for (let x = x0; x <= x1; x += 4) v = fn(v, edge(k, x)); return fn(v, edge(k, x1)); };
+  const outerTop = x => { const g = gapAt(x), w = settle(x); return 25 + ((g ? OUTER[g.rows] : 25) - 25) * w + DRIFT * .6 * w * Math.sin(waves[0].n * 6.283 * x / T + waves[0].p); };
+  const outerBottom = x => { const g = gapAt(x), w = settle(x); return 75 - ((g ? OUTER[g.rows] : 25) - 25) * w + DRIFT * .6 * w * Math.sin(waves[3].n * 6.283 * x / T + waves[3].p); };
+  // beside the showreel the outer rows must reach its top and bottom edge
+  const nearReel = x => { const d = ((x - reelX) % T + T) % T; return d <= PANEL + 6 || d >= T - 6; };
+  const borderTop = x => nearReel(x) ? Math.max(outerTop(x), REEL_Y + .3) : outerTop(x);
+  const borderBottom = x => nearReel(x) ? Math.min(outerBottom(x), REEL_Y + HM - .3) : outerBottom(x);
+  // the borders between the rows inside a stretch: j = 0 is the top border of the middle band, j = m the bottom one
+  const between_ = (j, m, x) => {
+    const top = borderTop(x), bottom = borderBottom(x);
+    if (j <= 0) return top; if (j >= m) return bottom;
+    return top + (bottom - top) * j / m + DRIFT * settle(x) * Math.sin(waves[j].n * 6.283 * x / T + waves[j].p) * .8;
+  };
+  const rowOuter = (isTop) => ({row: isTop ? 0 : 9, rows: 0, top: isTop ? () => -1 : borderBottom, bottom: isTop ? borderTop : () => 101, outer: true, isTop, sprinkle: false});
+  const rowMiddle = (j, m) => ({row: j + 1, rows: m, top: x => between_(j, m, x), bottom: x => between_(j + 1, m, x), outer: false, first: j === 0, last: j === m - 1});
+  const reach = (edgeAt, x0, x1, fn) => { let v = edgeAt(x0); for (let x = x0; x <= x1; x += 4) v = fn(v, edgeAt(x)); return fn(v, edgeAt(x1)); };
 
   const context = [], tiles = [];
   // Few films are 1:1 or 2.35:1. Never put more of those tiles on one screen than there are films to fill
@@ -313,8 +329,9 @@ function buildPlan() {
       if (firstRatio && !list.length) { ratio = firstRatio; context.push(ratio); scarce.push({ratio, x: A, neighbours: 0}); }
       else ratio = ratioAt(A + total);
       const r = TILE_RATIOS[ratio];
-      const top = reach(lane, A + total, A + total + 26 * r, Math.min), bottom = reach(lane + 1, A + total, A + total + 26 * r, Math.max);
-      const e1 = lane ? between(...OVER) : between(0, 1), e2 = lane < 3 ? between(...OVER) : between(0, 1);
+      const top = reach(lane.top, A + total, A + total + 26 * r, Math.min), bottom = reach(lane.bottom, A + total, A + total + 26 * r, Math.max);
+      const k = Math.max(.65, Math.min(1.1, (bottom - top) / 26)); // thin rows overlap a little less in absolute terms
+      const e1 = lane.outer && lane.isTop ? between(0, 1) : between(...OVER) * k, e2 = lane.outer && !lane.isTop ? between(0, 1) : between(...OVER) * k;
       const t = {ratio, r, e1, e2, h: bottom - top + e1 + e2, ov: list.length ? between(...OVER_X) : 0, hero: false};
       total += t.h * r - t.ov;
       list.push(t);
@@ -340,7 +357,7 @@ function buildPlan() {
   }
   // Fill one lane from A to B. The first tile starts exactly at A and the last ends exactly at B.
   function run(lane, A, B, heroes, firstRatio) {
-    const L = B - A, tries = L > 900 ? 1 : 14, ctx0 = context.length, sc0 = scarce.length, counts = scarce.map(o => o.neighbours);
+    const L = B - A, tries = L > 900 ? 1 : lane.rows === 1 ? 40 : 14, ctx0 = context.length, sc0 = scarce.length, counts = scarce.map(o => o.neighbours);
     let best = null;
     for (let k = 0; k < tries; k++) { // short stretches: try several rows and keep the one that fits with the least overlap
       context.length = ctx0; scarce.length = sc0; scarce.forEach((o, i) => { o.neighbours = counts[i]; });
@@ -362,27 +379,30 @@ function buildPlan() {
       if (i) cursor -= t.ov + squeeze;
       const x0 = cursor;
       cursor += w;
-      const top = reach(lane, x0, x0 + w, Math.min) - t.e1, bottom = reach(lane + 1, x0, x0 + w, Math.max) + t.e2;
+      const top = reach(lane.top, x0, x0 + w, Math.min) - t.e1, bottom = reach(lane.bottom, x0, x0 + w, Math.max) + t.e2;
       if (!t.hero && bottom - top > h) { h = bottom - top; w = h * t.r; } // never leave a gap when a border wanders
-      const y = top - (h - (bottom - top)) * (lane === 0 ? 0 : lane === 3 ? 1 : .5);
-      tiles.push({x: ((x0 % T) + T) % T, y, h, ratio: t.ratio, lane, hero: t.hero, z: lane * -1000 + rand()});
+      const y = top - (h - (bottom - top)) * (lane.outer ? (lane.isTop ? 0 : 1) : .5);
+      tiles.push({x: ((x0 % T) + T) % T, y, h, ratio: t.ratio, lane: lane.row, hero: t.hero, z: lane.row * -1000 + rand()});
     });
   }
   const sprinkle = list => { // a big tile now and then, never at the end of a run (that is beside the text)
     for (let i = 2 + Math.floor(rand() * 3); i < list.length - 2; i += HERO_EVERY + Math.floor(rand() * 2)) list[i].hero = rand() < .6;
   };
-  // The outer lanes start right above and below the showreel with a 2.35:1 tile (Skin and The Beauty of Golf).
-  const reelMid = reelX + PANEL / 2, phase = [reelMid - between(20, 52), 0, 0, reelMid - between(20, 52)];
-  run(0, phase[0], phase[0] + T + 2, () => {}, "2-35"); // no big tiles in the outer lanes: they would reach into the text
-  [1, 2].forEach(lane => {
-    let from = reelX + PANEL - 1.5;
-    islands.forEach((s, i) => {
-      run(lane, from, s.x + between(36, 52), list => { sprinkle(list); if (i === 0) list[0].hero = true; });
-      from = s.x + ISL - between(36, 52);
-    });
-    run(lane, from, reelX + T + 1.5, list => { sprinkle(list); list[list.length - 1].hero = true; });
+  // The outer rows run all the way round and start right above and below the showreel with a 2.35:1 clip (Skin and The Beauty of Golf).
+  const reelMid = reelX + PANEL / 2, phase = [reelMid - between(20, 52), reelMid - between(20, 52)];
+  run(rowOuter(true), phase[0], phase[0] + T + 2, () => {}, "2-35"); // no big tiles in the outer rows: they would reach into the text
+  gaps.forEach((g, gi) => {
+    const m = g.rows - 2; // rows between the two outer ones
+    for (let j = 0; j < m; j++) {
+      const lane = rowMiddle(j, m), start = gi === 0 ? reelX + PANEL - 1.5 : g.from - between(36, 52), end = gi === 3 ? reelX + T + 1.5 : g.to + between(36, 52);
+      run(lane, start, end, list => {
+        if (m > 1) sprinkle(list); // a single tall row already has big clips
+        if (m > 1 && gi === 0 && j === 0) list[0].hero = true;
+        if (m > 1 && gi === 3 && j === m - 1) list[list.length - 1].hero = true;
+      });
+    }
   });
-  run(3, phase[3], phase[3] + T + 2, () => {}, "2-35");
+  run(rowOuter(false), phase[1], phase[1] + T + 2, () => {}, "2-35");
   return {raw: tiles, reelX, islands, tiles: tiles.map(t => [+t.x.toFixed(2), +t.y.toFixed(2), +t.h.toFixed(2), t.ratio, 0])};
 }
 // How many of the priority films can get a tile of the right shape on the first screen?
@@ -413,7 +433,7 @@ function finishPlan(p) {
     fixed[i] = area(a, {x: 0, y: reel.y, w: reel.w, h: reel.h}, d) / a.a;
     for (let j = i + 1; j < n; j++) { const o = area(a, raw[j], dx(a, raw[j])); if (o > 0) { nb[i].push([j, o / a.a]); nb[j].push([i, o / raw[j].a]); } }
   }
-  const z = Float64Array.from(raw, t => (3 - t.lane) * 10 + rand() * 9);
+  const z = Float64Array.from(raw, t => -t.lane * 10 + rand() * 9);
   const loss = i => { let l = fixed[i]; for (const [j, f] of nb[i]) if (z[j] > z[i]) l += f; return l; };
   const price = l => { const e = l - LOSS_TARGET; return e > 0.03 ? 8 * e * e : e > 0 ? 2 * e * e : e * e; };
   const touched = (i, j) => { const set = new Set([i, j]); nb[i].forEach(e => set.add(e[0])); nb[j].forEach(e => set.add(e[0])); return set; };
@@ -601,7 +621,11 @@ function placePriorityFilms(world) {
     if (!candidates.length) return {front: -1, total: order.length, maxDist: Infinity, quality: Infinity, goodEnough: 0};
     const score = s => { const dx = torusDx(s.x, reelX); return onFirstScreen(dx, s.w) * 10 + Math.min(s.area, 2400) / 1500 - dx / 100; };
     candidates.sort((a, b) => score(b) - score(a));
-    const slot = candidates[0];
+    // Two films from the same company (e.g. both Tele2-branded) must not end up side by side: take the best tile
+    // that is not close to one already given to the same company, if there is a reasonable one.
+    const company = groupOf(project.id), kin = slots.filter(o => o.pinned && groupOf(o.project.id) === company);
+    const apart = s => kin.every(o => torusDx(o.x, s.x) - (o.w + s.w) / 2 > 130);
+    const slot = candidates.find(s => apart(s) && onFirstScreen(torusDx(s.x, reelX), s.w) >= .5) || candidates.find(apart) || candidates[0];
     slot.pinned = true; slot.project = project;
     const dx = torusDx(slot.x, reelX);
     if (onFirstScreen(dx, slot.w) >= .5) front++;
@@ -760,7 +784,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v13";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v14";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
