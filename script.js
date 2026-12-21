@@ -298,22 +298,38 @@ function buildPlan() {
 
   // ---- a stretch of columns between two sections ----
   function column(px) {
-    const k = [2, 3, 3, 3, 4, 4, 4, 5, 5, 6][Math.floor(rand() * 10)], m = mark();
+    const k = [2, 3, 3, 4, 4, 5, 5, 6][Math.floor(rand() * 8)], m = mark();
     for (let tries = 0; tries < 25; tries++) {
       rewind(m); shift = Math.floor(rand() * ratioPattern.length);
       const ratios = Array.from({length: k}, (_, i) => ratioAt(px + i * 6)), rs = ratios.map(r => TILE_RATIOS[r]);
-      const inv = rs.reduce((a, r) => a + 1 / r, 0), E = between(2.5, 6.5);
-      const eL = rs.map(() => Math.pow(rand(), 1.2) * E), eR = rs.map(() => Math.pow(rand(), 1.2) * E);
+      const inv = rs.reduce((a, r) => a + 1 / r, 0), E = between(3, 9);
+      const eL = rs.map(() => Math.pow(rand(), 1.8) * E), eR = rs.map(() => Math.pow(rand(), 1.8) * E); // mostly small, now and then a clip that sticks out far
       const hLow = 100 + 1 + (k - 1) * 1, hHigh = 100 + 10 + (k - 1) * 2.4, sticks = rs.reduce((a, r, i) => a + (eL[i] + eR[i]) / r, 0);
       const wMid = ((hLow + hHigh) / 2 - sticks) / inv;
-      if (wMid >= 33 && wMid <= 82) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, ctxEnd: context.length};
+      if (wMid >= 33 && wMid <= 82) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, width: wMid, ctxEnd: context.length};
     }
     return null;
+  }
+  let before = null; // the column before, from the previous stretch: variety is judged across stretches too
+  const sizeClass = k => k <= 3 ? 0 : k === 4 ? 1 : 2; // few / medium / many clips high
+  function variety(cols) { // 0 = well mixed; clusters of the same height or width cost
+    let c = 0;
+    const seq = (before ? [before] : []).concat(cols);
+    seq.forEach((col, i) => {
+      if (i === 0) return;
+      const p = seq[i - 1];
+      if (col.k === p.k) c += 1.2;
+      else if (sizeClass(col.k) === sizeClass(p.k)) c += .35;
+      if (Math.abs(col.width - p.width) < 10) c += .6;
+      if (i > 1 && sizeClass(col.k) === sizeClass(p.k) && sizeClass(p.k) === sizeClass(seq[i - 2].k)) c += 1.5; // three alike in a row
+      if (i > 2 && new Set([col.k, p.k, seq[i - 2].k, seq[i - 3].k]).size < 3) c += 1;                     // fewer than three different heights among four
+    });
+    return c / seq.length;
   }
   function columnsBetween(G0, G1, leftHole, rightHole) {
     const L = G1 - G0, m = mark();
     let best = null;
-    for (let attempt = 0; attempt < 40; attempt++) {
+    for (let attempt = 0; attempt < 120; attempt++) {
       rewind(m); shift = Math.floor(rand() * ratioPattern.length);
       const cols = []; let lo = 0, hi = 0, px = G0;
       while (lo < L) { // the narrowest the columns could be must not exceed the stretch
@@ -326,12 +342,13 @@ function buildPlan() {
       const widths = lam => cols.reduce((a, c) => a + ((c.hLow + lam * (c.hHigh - c.hLow)) - c.sticks) / c.inv, 0);
       let lam = (L - widths(0)) / Math.max(1e-6, widths(1) - widths(0));
       if (lam < 0 || lam > 1) continue;
-      const cost = Math.abs(lam - .5);
+      const cost = Math.abs(lam - .5) * 1.5 + variety(cols) * 2;
       if (!best || cost < best.cost) best = {cols, lam, cost, ctx: context.slice(m.ctx), sc: scarce.slice(m.sc), counts: scarce.slice(0, m.sc).map(o => o.neighbours)};
     }
     if (!best) throw new Error("no column fit"); // very unlikely; the caller retries with another seed
     rewind(m);
     context.push(...best.ctx); scarce.push(...best.sc);
+    before = best.cols[best.cols.length - 1];
     // lay them out
     let X = G0;
     best.cols.forEach((c, ci) => {
@@ -781,7 +798,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v15";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v16";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
