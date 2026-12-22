@@ -265,7 +265,7 @@ function pickRatio(ctx) {
    A plan tile is [x, y, height, ratio, z]. All geometry in svh.
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
 // NO_REPEAT: every film appears exactly once in the loop (the loop is short enough for that). ?repeat=1 gives the longer wall where films return.
-const NO_REPEAT = !/[?&]repeat=1/.test(window.location.search), T_NO_REPEAT = 1150;
+const NO_REPEAT = !/[?&]repeat=1/.test(window.location.search), T_NO_REPEAT = 1060;
 const T = NO_REPEAT ? T_NO_REPEAT : HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1450 : 1850, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
 document.documentElement.style.setProperty("--T", T + "svh"); // the CSS runs must be exactly one loop wide
 const DRIFT = 2.2, OVER = [.7, 1.2], OVER_X = [1.0, 2.0], HERO = 1.10, HERO_EVERY = 3;
@@ -308,11 +308,15 @@ function buildPlan(strict = true) {
     for (let tries = 0; tries < 25; tries++) {
       rewind(m); shift = Math.floor(rand() * ratioPattern.length);
       const ratios = Array.from({length: k}, (_, i) => ratioAt(px + i * 6)), rs = ratios.map(r => TILE_RATIOS[r]);
-      const inv = rs.reduce((a, r) => a + 1 / r, 0), E = between(3, 9);
-      const eL = rs.map(() => Math.pow(rand(), 1.8) * E), eR = rs.map(() => Math.pow(rand(), 1.8) * E); // mostly small, now and then a clip that sticks out far
-      const hLow = 100 + 1 + (k - 1) * 1, hHigh = 100 + 10 + (k - 1) * 2.4, sticks = rs.reduce((a, r, i) => a + (eL[i] + eR[i]) / r, 0);
+      const inv = rs.reduce((a, r) => a + 1 / r, 0), guess = 103 / inv;     // roughly how wide the column will be
+      // overlaps follow the size of the clips: a clip sticks out 2-12 % of the column width on each side (some barely, some a lot),
+      // and neighbours in the column overlap by 4-9 % of a clip's height
+      const E = guess * between(.07, .13);
+      const eL = rs.map(() => Math.pow(rand(), 1.4) * E), eR = rs.map(() => Math.pow(rand(), 1.4) * E);
+      const ov = Math.max(1, Math.min(5, between(.045, .09) * 100 / k));
+      const hLow = 101 + (k - 1) * ov, hHigh = 110 + (k - 1) * ov, sticks = rs.reduce((a, r, i) => a + (eL[i] + eR[i]) / r, 0);
       const wMid = ((hLow + hHigh) / 2 - sticks) / inv;
-      if (wMid >= 33 && wMid <= (NO_REPEAT ? 96 : 82)) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, width: wMid, ctxEnd: context.length};
+      if (wMid >= 33 && wMid <= (NO_REPEAT ? 96 : 82)) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, ov, width: wMid, ctxEnd: context.length};
     }
     return null;
   }
@@ -359,7 +363,7 @@ function buildPlan(strict = true) {
     let X = G0;
     best.cols.forEach((c, ci) => {
       const Hh = c.hLow + best.lam * (c.hHigh - c.hLow), C = (Hh - c.sticks) / c.inv;
-      const bleed = (Hh - 100 - (c.k - 1) * (1 + best.lam * 1.4)) , bT = between(.2, 1) * bleed, ov = 1 + best.lam * 1.4;
+      const ov = c.ov, bleed = Hh - 100 - (c.k - 1) * ov, bT = between(.2, 1) * bleed;
       let y = -bT;
       for (let i = 0; i < c.k; i++) {
         const w = C + c.eL[i] + c.eR[i], h = w / c.rs[i];
@@ -380,7 +384,7 @@ function buildPlan(strict = true) {
   }
 
   // ---- a short row above or below a section: clips of nearly the same height side by side ----
-  function row(x0, x1, edge, above, firstRatio) {
+  function row(x0, x1, edge, above, firstRatio, inRoom = false) {
     const L = x1 - x0, m = mark(), span = above ? edge : 100 - edge; // how tall the row is
     let best = null;
     for (let attempt = 0; attempt < 60; attempt++) {
@@ -389,7 +393,7 @@ function buildPlan(strict = true) {
       for (let n = 0; n < 5; n++) { // try every length of row that could work and keep the best
         const ratio = !list.length && firstRatio ? forced(firstRatio, x0) : ratioAt(x0 + n * 40);
         list.push({ratio, r: TILE_RATIOS[ratio], extra: between(2, 6)});
-        const need = L + (list.length - 1) * between(1.8, 3.2);
+        const need = L + (list.length - 1) * between(2.2, 4.6);
         const base = list.reduce((a, t) => a + t.r * (span + .3), 0), more = list.reduce((a, t) => a + t.r * t.extra, 0);
         if (base > need) break; // too many clips already
         const lam = (need - base) / more;
@@ -402,23 +406,26 @@ function buildPlan(strict = true) {
     rewind(m); context.push(...best.ctx); scarce.push(...best.sc);
     let X = x0;
     best.list.forEach((t, i) => {
-      const h = span + .3 + best.lam * t.extra;
-      add(X, above ? edge + .3 - h : edge - .3, h, t.ratio);
+      // the edge towards the text area or the showreel jogs from clip to clip (up to 3 svh into the open area, where there is room)
+      const jog = inRoom ? between(0, 3.2) : 0, h = span + .3 + best.lam * t.extra + jog;
+      add(X, above ? edge + .3 + jog - h : edge - .3 - jog, h, t.ratio);
       X += h * t.r - (i < best.list.length - 1 ? best.ov : 0);
     });
   }
 
+  const checkBudget = () => { if (NO_REPEAT && strict) for (const r of Object.keys(budget)) if (tiles.reduce((n, t) => n + (t.ratio === r), 0) > budget[r]) throw new Error("more clips than films"); }; // a wall that is already too big is dropped early
   try {
     // above and below the showreel: a 2.35:1 clip first (Skin and The Beauty of Golf)
     row(reelX - 1.5, reelEnd + 1.5, REEL_Y + 1, true, "2-35");
     row(reelX - 1.5, reelEnd + 1.5, REEL_Y + HM - 1, false, "2-35");
     islands.forEach(s => {
-      row(s.x + TEXT_L - 2, s.x + ISL - TEXT_L + 2, TEXT_TOP, true);
-      row(s.x + TEXT_L - 2, s.x + ISL - TEXT_L + 2, TEXT_BOTTOM, false);
+      row(s.x + TEXT_L - 2, s.x + ISL - TEXT_L + 2, TEXT_TOP, true, undefined, true);
+      row(s.x + TEXT_L - 2, s.x + ISL - TEXT_L + 2, TEXT_BOTTOM, false, undefined, true);
     });
-    columnsBetween(reelEnd - 1.5, islands[0].x + TEXT_L, false, true);
-    columnsBetween(islands[0].x + ISL - TEXT_L, islands[1].x + TEXT_L, true, true);
-    columnsBetween(islands[1].x + ISL - TEXT_L, islands[2].x + TEXT_L, true, true);
+    checkBudget();
+    columnsBetween(reelEnd - 1.5, islands[0].x + TEXT_L, false, true); checkBudget();
+    columnsBetween(islands[0].x + ISL - TEXT_L, islands[1].x + TEXT_L, true, true); checkBudget();
+    columnsBetween(islands[1].x + ISL - TEXT_L, islands[2].x + TEXT_L, true, true); checkBudget();
     columnsBetween(islands[2].x + ISL - TEXT_L, reelX + T + 1.5, true, false);
   } catch (err) { return null; } // a very unlucky seed: the caller simply tries the next one
   if (NO_REPEAT && strict) { // every film at most once: no shape may be used more often than there are films of it, and the rare shapes must be spread out
@@ -512,7 +519,7 @@ function buildPlanPool(candidates = 24) {
   const rough = [];
   // In the no-repeat version most random walls break the rules (a shape used more often than there are films of it),
   // so many more are tried; only if none works is a wall with a few repeats accepted.
-  const tries = NO_REPEAT ? 600 : candidates * 3, wanted = NO_REPEAT ? 14 : candidates;
+  const tries = NO_REPEAT ? 500 : candidates * 3, wanted = NO_REPEAT ? 10 : candidates;
   for (let i = 0; i < tries && rough.length < wanted; i++) { const plan = buildPlan(); if (plan) rough.push({plan, front: frontCount(plan)}); }
   for (let i = 0; !rough.length && i < 60; i++) { const plan = buildPlan(false); if (plan) rough.push({plan, front: frontCount(plan)}); }
   if (!rough.length) throw new Error("could not build the wall");
@@ -820,7 +827,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v18";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v19";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
