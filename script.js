@@ -264,11 +264,13 @@ function pickRatio(ctx) {
    no holes, no clip can be buried, and edges never line up into long straight seams.
    A plan tile is [x, y, height, ratio, z]. All geometry in svh.
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
-const T = HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1450 : 1850, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
+// NO_REPEAT: every film appears exactly once in the loop (the loop is short enough for that). ?repeat=1 gives the longer wall where films return.
+const NO_REPEAT = !/[?&]repeat=1/.test(window.location.search), T_NO_REPEAT = 1150;
+const T = NO_REPEAT ? T_NO_REPEAT : HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1450 : 1850, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
 document.documentElement.style.setProperty("--T", T + "svh"); // the CSS runs must be exactly one loop wide
 const DRIFT = 2.2, OVER = [.7, 1.2], OVER_X = [1.0, 2.0], HERO = 1.10, HERO_EVERY = 3;
 const LOSS_TARGET = .115; // each clip should be covered by about this share (10-15 %): never nothing, never much // OVER and DRIFT decide how much clips overlap (aim: at most 10-15 %)
-function buildPlan() {
+function buildPlan(strict = true) {
   // The wall is built from COLUMNS. A column is 2 to 6 clips stacked to the full height, and its width follows from
   // the clips in it (a column of two 16:9 clips is wide, a column of five is narrow), so sizes vary a lot and no
   // two neighbouring columns share a row grid. Every clip sticks out a different distance to the left and right
@@ -282,8 +284,12 @@ function buildPlan() {
   const TEXT_L = 54, TEXT_TOP = 28.3, TEXT_BOTTOM = 71.7; // the open area for the text: x + 54 ... x + ISL - 54
   const tiles = [], context = [], scarce = [];
   let shift = 0; // each attempt reads the ratio pattern from a different place, so attempts differ
+  const budget = {}; projects.forEach(p => { budget[p.ratio] = (budget[p.ratio] || 0) + 1; }); // how many films each shape has
+  const usedOf = r => context.filter(c => c === r).length;
   function ratioAt(px) { // few films are 1:1 or 2.35:1: never more of those on one screen than there are films for them
-    const ratio = ratioPattern[(context.length + shift) % ratioPattern.length]; context.push(ratio);
+    let ratio = ratioPattern[(context.length + shift) % ratioPattern.length];
+    if (NO_REPEAT && ratio !== "16-9" && usedOf(ratio) >= budget[ratio]) ratio = "16-9"; // no film twice: when a shape has run out, use 16:9
+    context.push(ratio);
     if (ratio === "16-9") return ratio;
     const near = scarce.filter(o => o.ratio === ratio && Math.abs(((o.x - px) % T + T * 1.5) % T - T / 2) < 380);
     if (near.length > 3 || near.some(o => o.neighbours > 2)) { context[context.length - 1] = "16-9"; return "16-9"; }
@@ -298,7 +304,7 @@ function buildPlan() {
 
   // ---- a stretch of columns between two sections ----
   function column(px) {
-    const k = [2, 3, 3, 4, 4, 5, 5, 6][Math.floor(rand() * 8)], m = mark();
+    const k = (NO_REPEAT ? [2, 2, 2, 3, 3, 4] : [2, 3, 3, 4, 4, 5, 5, 6])[Math.floor(rand() * (NO_REPEAT ? 6 : 8))], m = mark();
     for (let tries = 0; tries < 25; tries++) {
       rewind(m); shift = Math.floor(rand() * ratioPattern.length);
       const ratios = Array.from({length: k}, (_, i) => ratioAt(px + i * 6)), rs = ratios.map(r => TILE_RATIOS[r]);
@@ -306,7 +312,7 @@ function buildPlan() {
       const eL = rs.map(() => Math.pow(rand(), 1.8) * E), eR = rs.map(() => Math.pow(rand(), 1.8) * E); // mostly small, now and then a clip that sticks out far
       const hLow = 100 + 1 + (k - 1) * 1, hHigh = 100 + 10 + (k - 1) * 2.4, sticks = rs.reduce((a, r, i) => a + (eL[i] + eR[i]) / r, 0);
       const wMid = ((hLow + hHigh) / 2 - sticks) / inv;
-      if (wMid >= 33 && wMid <= 82) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, width: wMid, ctxEnd: context.length};
+      if (wMid >= 33 && wMid <= (NO_REPEAT ? 96 : 82)) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, width: wMid, ctxEnd: context.length};
     }
     return null;
   }
@@ -337,7 +343,7 @@ function buildPlan() {
         cols.push(c); lo += (c.hLow - c.sticks) / c.inv; hi += (c.hHigh - c.sticks * .4) / c.inv; px += (c.hLow / c.inv);
         if (lo > L) { cols.pop(); lo -= (c.hLow - c.sticks) / c.inv; hi -= (c.hHigh - c.sticks * .4) / c.inv; break; }
       }
-      if (cols.length < 3 || hi < L) continue;
+      if (cols.length < (NO_REPEAT ? 2 : 3) || hi < L) continue;
       // how much the clips overlap and bleed over the screen edges so that the columns add up to the stretch
       const widths = lam => cols.reduce((a, c) => a + ((c.hLow + lam * (c.hHigh - c.hLow)) - c.sticks) / c.inv, 0);
       let lam = (L - widths(0)) / Math.max(1e-6, widths(1) - widths(0));
@@ -415,6 +421,18 @@ function buildPlan() {
     columnsBetween(islands[1].x + ISL - TEXT_L, islands[2].x + TEXT_L, true, true);
     columnsBetween(islands[2].x + ISL - TEXT_L, reelX + T + 1.5, true, false);
   } catch (err) { return null; } // a very unlucky seed: the caller simply tries the next one
+  if (NO_REPEAT && strict) { // every film at most once: no shape may be used more often than there are films of it, and the rare shapes must be spread out
+    for (const r of Object.keys(budget)) {
+      const mine = tiles.filter(t => t.ratio === r);
+      if (mine.length > budget[r]) return null;
+      if (r !== "16-9" && mine.length < Math.min(budget[r], r === "1" ? 1 : 4)) return null; // use the rarer shapes too (Kolm\u00e5rden is square)
+      const spread = r === "2-35" ? mine.slice(2) : mine; // the first two 2.35:1 clips are the ones above and below the showreel
+      if (r !== "16-9" && spread.length > 1) {
+        const xs = spread.map(t => t.x + t.w / 2).sort((a, b) => a - b), gaps = xs.map((v, i) => (i ? v - xs[i - 1] : v + T - xs[xs.length - 1]));
+        if (Math.min(...gaps) < 90) return null;
+      }
+    }
+  }
   return {raw: tiles, reelX, islands, tiles: tiles.map(t => [+t.x.toFixed(2), +t.y.toFixed(2), +t.h.toFixed(2), t.ratio, 0])};
 }
 // How many of the priority films can get a tile of the right shape on the first screen?
@@ -492,9 +510,13 @@ function scorePlan(p) {
 // Make many cheap rough layouts, then spend time only on the few that fit the most priority films.
 function buildPlanPool(candidates = 24) {
   const rough = [];
-  for (let i = 0; i < candidates * 3 && rough.length < candidates; i++) { const plan = buildPlan(); if (plan) rough.push({plan, front: frontCount(plan)}); }
+  // In the no-repeat version most random walls break the rules (a shape used more often than there are films of it),
+  // so many more are tried; only if none works is a wall with a few repeats accepted.
+  const tries = NO_REPEAT ? 600 : candidates * 3, wanted = NO_REPEAT ? 14 : candidates;
+  for (let i = 0; i < tries && rough.length < wanted; i++) { const plan = buildPlan(); if (plan) rough.push({plan, front: frontCount(plan)}); }
+  for (let i = 0; !rough.length && i < 60; i++) { const plan = buildPlan(false); if (plan) rough.push({plan, front: frontCount(plan)}); }
   if (!rough.length) throw new Error("could not build the wall");
-  rough.sort((a, b) => b.front - a.front);
+  rough.sort((a, b) => (b.front - a.front) || (b.plan.tiles.length - a.plan.tiles.length));
   const list = rough.slice(0, 5).map(e => { finishPlan(e.plan); return {...e, score: scorePlan(e.plan)}; });
   list.sort((a, b) => (b.front - a.front) || (a.score - b.score));
   return list.slice(0, 3).map(e => e.plan);
@@ -798,7 +820,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v16";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v18";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
@@ -818,7 +840,9 @@ function buildRunHTML() {
     `--t:${i % 6};left:${x}svh;top:${y}svh;width:${(h * TILE_RATIOS[ratio]).toFixed(2)}svh;height:${h}svh;--z:${z}`, ratio)).join("");
   const reel = reelTile().replace('class="tile reel-tile"', `class="tile reel-tile" style="left:${plan.reelX.toFixed(2)}svh"`);
   const islands = plan.islands.map(({kind, x}) => `<div class="island info-copy--${kind}" style="left:${x.toFixed(2)}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${BACKGROUNDS[kind]}" alt="" decoding="async"><span class="info-backdrop-shade"></span></div>${infoPanel(kind)}</div>`).join("");
-  return islands + reel + tiles;
+  // a soft glow and an inner shadow around each open text area, lying over the clips next to it, so the sections stand out
+  const halos = plan.islands.map(({x}) => `<div class="island-halo" aria-hidden="true" style="left:${(x + 54).toFixed(2)}svh"></div>`).join("");
+  return islands + reel + tiles + halos;
 }
 const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRunHTML()}</div>`;
 
@@ -1717,7 +1741,7 @@ function playIntro() {
   });
   const last = INTRO.firstTile + Math.min(tiles.length * INTRO.perTile, 1700) + INTRO.tileTime;
   events.push({at: last - 250, kind: "settle"});
-  document.querySelectorAll(".island").forEach(n => { if (seen(n)) fade(n, [{opacity: 0}, {opacity: 1}], {duration: 900, delay: INTRO.firstTile + 400}); });
+  document.querySelectorAll(".island, .island-halo").forEach(n => { if (seen(n)) fade(n, [{opacity: 0}, {opacity: 1}], {duration: 900, delay: INTRO.firstTile + 400}); });
   const header = document.querySelector(".site-header");
   if (header) fade(header, [{opacity: 0}, {opacity: 1}], {duration: 800, delay: last - 600});
   // Sound, if the browser allows it. Whatever has already passed by the time the audio wakes up is skipped.
