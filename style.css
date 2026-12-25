@@ -1106,12 +1106,12 @@ html.is-intro .world-viewport,html.is-intro .site-header{opacity:0}
 .sound-toggle[data-state="blocked"]{opacity:.8}
 @media (hover:none) and (pointer:coarse){.sound-toggle{bottom:max(14px,env(safe-area-inset-bottom))}}
 
-/* V126 — glow around the sections. Tune --halo-glow (the light), --halo-shade (the inner shadow) and --halo-line. */
-:root{--halo-glow:rgba(255,236,206,.27);--halo-glow-wide:rgba(255,226,190,.12);--halo-shade:rgba(0,0,0,.6);--halo-line:rgba(255,255,255,.10)}
-.island-halo{position:absolute;top:28.3svh;width:102svh;height:43.4svh;z-index:2400;pointer-events:none;border-radius:2px;
-  box-shadow:inset 0 0 3.4svh .4svh var(--halo-shade),0 0 2.4svh .25svh var(--halo-glow),0 0 10svh 1.4svh var(--halo-glow-wide);
+/* V128 — glow around the sections: a soft oval of light over the clips next to the open area. No edges, no shadow over the clips.
+   Tune --halo-glow (strength; set the alpha to 0 to turn it off). */
+:root{--halo-glow:rgba(255,236,206,.10)}
+.island-halo{position:absolute;top:14svh;width:162svh;height:72svh;z-index:2400;pointer-events:none;mix-blend-mode:screen;
+  background:radial-gradient(ellipse closest-side at 50% 50%,transparent 0,transparent 52%,var(--halo-glow) 74%,transparent 100%);
   animation:halo-breathe 7s ease-in-out infinite}
-@keyframes halo-breathe{0%,100%{opacity:.78}50%{opacity:1}}
+@keyframes halo-breathe{0%,100%{opacity:.7}50%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.island-halo{animation:none}}
-@media (hover:none) and (pointer:coarse){.island-halo{box-shadow:inset 0 0 2.4svh var(--halo-shade),0 0 2svh var(--halo-glow)}} /* lighter on phones */
 body.info-hover .island-halo{opacity:.45;transition:opacity 1.2s ease}

@@ -265,7 +265,7 @@ function pickRatio(ctx) {
    A plan tile is [x, y, height, ratio, z]. All geometry in svh.
    Tuning: DRIFT = how much the lanes wander, OVER = overlap range, HERO = size of the big priority tiles. ---- */
 // NO_REPEAT: every film appears exactly once in the loop (the loop is short enough for that). ?repeat=1 gives the longer wall where films return.
-const NO_REPEAT = !/[?&]repeat=1/.test(window.location.search), T_NO_REPEAT = 1060;
+const NO_REPEAT = !/[?&]repeat=1/.test(window.location.search), T_NO_REPEAT = 990;
 const T = NO_REPEAT ? T_NO_REPEAT : HANDHELD && Math.min(window.screen?.width || 999, window.screen?.height || 999) < 600 ? 1450 : 1850, HM = 48, PANEL = REEL_RATIO * HM, ISL = 210, REEL_Y = 26;
 document.documentElement.style.setProperty("--T", T + "svh"); // the CSS runs must be exactly one loop wide
 const DRIFT = 2.2, OVER = [.7, 1.2], OVER_X = [1.0, 2.0], HERO = 1.10, HERO_EVERY = 3;
@@ -303,8 +303,9 @@ function buildPlan(strict = true) {
   const rewind = m => { context.length = m.ctx; scarce.length = m.sc; scarce.forEach((o, i) => { o.neighbours = m.counts[i]; }); };
 
   // ---- a stretch of columns between two sections ----
-  function column(px) {
-    const k = (NO_REPEAT ? [2, 2, 2, 3, 3, 4] : [2, 3, 3, 4, 4, 5, 5, 6])[Math.floor(rand() * (NO_REPEAT ? 6 : 8))], m = mark();
+  function column(px, besideText = false, besideReel = false) { // besideText: the column next to an open text area has at least 3 clips, so its edge gets several steps
+    const ks = besideReel ? [3, 4, 4] : besideText ? [3, 3, 4, 4, 5] : NO_REPEAT ? [2, 2, 2, 3, 3, 4] : [2, 3, 3, 4, 4, 5, 5, 6]; // next to the showreel: narrow columns, so several clips are on the first screen
+    const k = ks[Math.floor(rand() * ks.length)], m = mark();
     for (let tries = 0; tries < 25; tries++) {
       rewind(m); shift = Math.floor(rand() * ratioPattern.length);
       const ratios = Array.from({length: k}, (_, i) => ratioAt(px + i * 6)), rs = ratios.map(r => TILE_RATIOS[r]);
@@ -316,7 +317,7 @@ function buildPlan(strict = true) {
       const ov = Math.max(1, Math.min(5, between(.045, .09) * 100 / k));
       const hLow = 101 + (k - 1) * ov, hHigh = 110 + (k - 1) * ov, sticks = rs.reduce((a, r, i) => a + (eL[i] + eR[i]) / r, 0);
       const wMid = ((hLow + hHigh) / 2 - sticks) / inv;
-      if (wMid >= 33 && wMid <= (NO_REPEAT ? 96 : 82)) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, ov, width: wMid, ctxEnd: context.length};
+      if (wMid >= 33 && wMid <= (besideReel ? 64 : NO_REPEAT ? 96 : 82)) return {k, ratios, rs, eL, eR, inv, sticks, hLow, hHigh, ov, width: wMid, ctxEnd: context.length};
     }
     return null;
   }
@@ -343,11 +344,13 @@ function buildPlan(strict = true) {
       rewind(m); shift = Math.floor(rand() * ratioPattern.length);
       const cols = []; let lo = 0, hi = 0, px = G0;
       while (lo < L) { // the narrowest the columns could be must not exceed the stretch
-        const c = column(px); if (!c) break;
+        const c = column(px, !cols.length && leftHole, !cols.length && G0 === reelEnd - 1.5); if (!c) break;
         cols.push(c); lo += (c.hLow - c.sticks) / c.inv; hi += (c.hHigh - c.sticks * .4) / c.inv; px += (c.hLow / c.inv);
         if (lo > L) { cols.pop(); lo -= (c.hLow - c.sticks) / c.inv; hi -= (c.hHigh - c.sticks * .4) / c.inv; break; }
       }
       if (cols.length < (NO_REPEAT ? 2 : 3) || hi < L) continue;
+      if (rightHole && cols[cols.length - 1].k < 3) continue; // the last column before a text area also needs several clips
+      if (G1 === reelX + T + 1.5 && (cols[cols.length - 1].k < 3 || cols[cols.length - 1].width > 64)) continue; // and the one just before the showreel is narrow
       // how much the clips overlap and bleed over the screen edges so that the columns add up to the stretch
       const widths = lam => cols.reduce((a, c) => a + ((c.hLow + lam * (c.hHigh - c.hLow)) - c.sticks) / c.inv, 0);
       let lam = (L - widths(0)) / Math.max(1e-6, widths(1) - widths(0));
@@ -371,7 +374,7 @@ function buildPlan(strict = true) {
         // beside the text areas: clips that reach the rows above or below the text finish flush with the open
         // area (the rows above and below it continue there); the others in between are shifted back a little,
         // which makes the stair-stepped edge
-        const flush = y < TEXT_TOP + 2 || y + h > TEXT_BOTTOM - 2, back = flush ? 0 : between(1, 9);
+        const flush = y < TEXT_TOP + 2 || y + h > TEXT_BOTTOM - 2, back = flush ? 0 : between(2, 12);
         if (ci === 0 && leftHole) xl = X + back;
         else if (ci === 0) xl = X;                                                    // beside the showreel: it covers the edge
         if (ci === best.cols.length - 1 && rightHole) xl = X + C - w - back;
@@ -406,8 +409,8 @@ function buildPlan(strict = true) {
     rewind(m); context.push(...best.ctx); scarce.push(...best.sc);
     let X = x0;
     best.list.forEach((t, i) => {
-      // the edge towards the text area or the showreel jogs from clip to clip (up to 3 svh into the open area, where there is room)
-      const jog = inRoom ? between(0, 3.2) : 0, h = span + .3 + best.lam * t.extra + jog;
+      // the edge towards the text area or the showreel jogs from clip to clip (up to 5.5 svh into the open area, where there is room)
+      const jog = inRoom ? between(0, 5.5) : 0, h = span + .3 + best.lam * t.extra + jog;
       add(X, above ? edge + .3 + jog - h : edge - .3 - jog, h, t.ratio);
       X += h * t.r - (i < best.list.length - 1 ? best.ov : 0);
     });
@@ -827,7 +830,7 @@ const infoPanel = kind => `<div class="info-copy info-copy--${kind}" data-anchor
 // V85 — remember the finished layout (geometry + which film sits in which tile).
 // It is keyed on the saved seed, the screen shape, the film catalogue and the
 // script version, so any change to those quietly rebuilds it from scratch.
-const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v19";
+const LAYOUT_CACHE_KEY = "lindcine-layout-cache-v21";
 const layoutTag = () => [
   SEED0, Math.round(window.innerWidth / window.innerHeight * 20),
   projects.map(p => p.id + p.ratio).join(","),
@@ -847,8 +850,8 @@ function buildRunHTML() {
     `--t:${i % 6};left:${x}svh;top:${y}svh;width:${(h * TILE_RATIOS[ratio]).toFixed(2)}svh;height:${h}svh;--z:${z}`, ratio)).join("");
   const reel = reelTile().replace('class="tile reel-tile"', `class="tile reel-tile" style="left:${plan.reelX.toFixed(2)}svh"`);
   const islands = plan.islands.map(({kind, x}) => `<div class="island info-copy--${kind}" style="left:${x.toFixed(2)}svh"><div class="info-backdrop" aria-hidden="true"><img class="section-background" src="${BACKGROUNDS[kind]}" alt="" decoding="async"><span class="info-backdrop-shade"></span></div>${infoPanel(kind)}</div>`).join("");
-  // a soft glow and an inner shadow around each open text area, lying over the clips next to it, so the sections stand out
-  const halos = plan.islands.map(({x}) => `<div class="island-halo" aria-hidden="true" style="left:${(x + 54).toFixed(2)}svh"></div>`).join("");
+  // a soft, oval glow around each open text area, lying over the clips next to it, so the sections stand out (no straight edges)
+  const halos = plan.islands.map(({x}) => `<div class="island-halo" aria-hidden="true" style="left:${(x + 24).toFixed(2)}svh"></div>`).join("");
   return islands + reel + tiles + halos;
 }
 const renderRun = copy => `<div class="world-run" data-copy="${copy}">${buildRunHTML()}</div>`;
